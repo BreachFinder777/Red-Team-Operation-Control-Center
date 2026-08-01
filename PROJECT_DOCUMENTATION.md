@@ -28,18 +28,52 @@ The app is a **full-stack web application** with two main parts:
 
 ## 2. How to Run the Project
 
+### Option A — Docker (recommended for Linux servers)
+
+The repo ships with a multi-stage `Dockerfile` that builds the frontend, then
+installs Node + common security tools (nmap, sqlmap, nikto, hydra, gobuster,
+whois, dig, masscan, sslscan, ffuf, hashcat, john, whatweb) on Debian. The
+container serves **both** the built UI and the `/api` backend on port 3001.
+
+```bash
+docker compose up -d --build      # → http://localhost:3001
+# or without compose:
+docker build -t redteam-platform .
+docker run -p 3001:3001 -v "$(pwd)/data:/data" redteam-platform
+```
+
+- Persistent data lives on the mounted `./data` volume (SQLite DB).
+- `HEALTHCHECK` hits `/api/health` every 30s.
+- Tools not in Debian's repos (metasploit, bloodhound, openvas) are not bundled —
+  the UI degrades gracefully and shows them as not installed.
+
+### Option B — Run directly without Docker
+
+Requires **Node.js 22 LTS or newer** (the backend uses the built-in `node:sqlite`,
+available from Node 22.5+).
+
 ```bash
 npm install          # install dependencies (first time only)
 npm run server       # starts backend  → http://localhost:3001
 npm run dev          # starts frontend → http://localhost:5173  (in another terminal)
 ```
 
-For a production build:
+For a production build (single process serving UI + API on port 3001):
 
 ```bash
 npm run build        # compiles + bundles everything into /dist
-npm run preview      # serves the built app
+npm run server       # Express serves /dist statically AND /api on 3001
 ```
+
+Optionally install security tools via your package manager to enable them, e.g.
+`sudo apt install nmap sqlmap nikto hydra gobuster dnsutils whois masscan sslscan ffuf hashcat john whatweb`.
+
+### Environment variable
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3001` | Backend/API port. |
+| `REDTEAM_DATA_DIR` | `<project>/data` | Where SQLite writes `redteam.db`. Used by Docker to point at the mounted volume. |
 
 ---
 
@@ -57,6 +91,10 @@ npm run preview      # serves the built app
 | `index.html` | The single HTML page the React app mounts into. |
 | `postcss.config.js` | PostCSS config used by Tailwind. |
 | `opencode.jsonc` | opencode AI assistant config (not part of the app). |
+| `Dockerfile` | Multi-stage Docker build: builds the frontend, then creates a Debian runtime with Node + security tools. |
+| `docker-compose.yml` | One-command container run: builds the image, exposes port 3001, mounts `./data` for persistence. |
+| `.dockerignore` | Excludes `node_modules`, `dist`, `data` from the Docker build context. |
+| `.gitignore` | Excludes `node_modules`, `dist`, and the **root** `/data` DB folder (note: `/data` not `data`, so `src/data/` source files are still tracked). |
 
 ---
 
@@ -178,7 +216,7 @@ This is the app's **pluggable tool architecture** — each security tool is a "p
 
 | File | Purpose |
 |---|---|
-| `server/index.js` | **Backend entry point.** Express server on port 3001, CORS, JSON body parsing, `/api/health` endpoint (checks which tools are installed), mounts all tool routes. |
+| `server/index.js` | **Backend entry point.** Express server on port 3001, CORS, JSON body parsing, `/api/health` endpoint (checks which tools are installed), mounts all tool routes. In production it also serves the built `dist/` folder statically with an SPA fallback, so one process handles the UI *and* the API. |
 | `server/routes/portScanner.js` | Runs `nmap` and parses open ports. |
 | `server/routes/nikto.js` | Runs `nikto -h <target>` and parses findings. |
 | `server/routes/sqlmap.js` | Runs `sqlmap` against a URL. |
@@ -189,7 +227,7 @@ This is the app's **pluggable tool architecture** — each security tool is a "p
 | `server/routes/dnsLookup.js` | Runs `dig`/`nslookup` for DNS records. |
 | `server/routes/headerAnalyzer.js` | Fetches HTTP headers and checks for security headers (custom, no external tool needed). |
 | `server/routes/techDetect.js` | Runs `whatweb` for tech detection. |
-| `server/db.js` | **SQLite database layer** (uses Node's built-in `node:sqlite`, zero deps). Creates `data/redteam.db` with one table per collection (`engagements`, `targets`, `findings`, `attack_paths`, `tool_results`, ...). Provides `loadState()` / `saveState()` / `clearState()` / `getDbInfo()`. |
+| `server/db.js` | **SQLite database layer** (uses Node's built-in `node:sqlite`, zero deps). Creates `redteam.db` with one table per collection (`engagements`, `targets`, `findings`, `attack_paths`, `tool_results`, ...). Provides `loadState()` / `saveState()` / `clearState()` / `getDbInfo()`. The data dir defaults to `<project>/data` but can be overridden with the `REDTEAM_DATA_DIR` env var (used by Docker volumes). |
 | `server/routes/dbRoutes.js` | REST API for persistence: `GET/POST/DELETE /api/db/state` and `GET /api/db/info`. |
 
 > Each route file is a small Express router: read the JSON body, `spawn()` the real tool, capture stdout/stderr, parse it, return JSON. If the tool isn't installed, it returns a helpful error.
@@ -249,7 +287,28 @@ Both are fully custom in `Simulation.tsx` and `AttackPaths.tsx` — the UI lets 
 
 ---
 
-## 6. Languages / Skills to Learn
+## 6. Deployment & Running on a Linux Server
+
+### Quickest path — Docker
+
+1. Install Docker + Docker Compose on the server.
+2. Get the code: `git clone https://github.com/BreachFinder777/Red-Team-Operation-Control-Center.git && cd Red-Team-Operation-Control-Center`.
+3. Start it: `docker compose up -d --build`.
+4. Open `http://<server-ip>:3001`.
+
+### Without Docker (bare Node)
+
+1. Install Node 22+: `curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`.
+2. (Optional) install security tools: `sudo apt install nmap sqlmap nikto hydra gobuster dnsutils whois masscan sslscan ffuf hashcat john whatweb`.
+3. `npm install && npm run build`.
+4. Run: `npm run server` (or `nohup npm run server &` / a `systemd` service for persistence).
+5. The single Express process serves the UI and the `/api` backend on port 3001.
+
+> If a page fails to compile on Linux with *"Failed to resolve import .../data/mitreAttack"*, run `git pull` — that file lives in `src/data/` and was once excluded by an over-broad `.gitignore` entry. The fixed `.gitignore` (`/data`) no longer hides it.
+
+---
+
+## 7. Languages / Skills to Learn
 
 To fully understand and extend this codebase, learn these in order:
 
@@ -285,7 +344,7 @@ For version control and understanding your own change history.
 
 ---
 
-## 7. Quick Answer Cheat-Sheet ("How did you make this?")
+## 8. Quick Answer Cheat-Sheet ("How did you make this?")
 
 - **Stack:** React + TypeScript + Tailwind (frontend), Node.js + Express (backend), Vite (build tool), all in one project.
 - **Security tools:** The backend shells out to real binaries (`nmap`, `nikto`, `gobuster`, `whois`, `sqlmap`, `hydra`, ...) via Node's `child_process`, parses output, returns JSON.
@@ -295,6 +354,7 @@ For version control and understanding your own change history.
 - **Data:** MITRE ATT&CK dataset is static (`mitreAttack.ts`); engagements/targets/findings are created through the UI.
 - **Reports:** Generated as a self-contained dark-mode HTML file (and Markdown) from the current engagement data.
 - **Professional features added:** CVSS 3.1 calculator, scope validation, team roles, custom attack path planner, custom playbook simulator, evidence management, MITRE coverage, KPI dashboard.
+- **Packaging:** Multi-stage `Dockerfile` + `docker-compose.yml` for one-command Linux deployment; Express also serves the built frontend statically so a single process (port 3001) handles UI + API in production.
 
 ---
 
