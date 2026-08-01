@@ -42,10 +42,10 @@ export const Sidebar: React.FC = () => {
         </div>
         <div>
           <span className="block font-mono font-semibold text-sm tracking-widest leading-none" style={{ color: colors.paper }}>
-            REDOPS
+            GHOSTSEC
           </span>
           <span className="block text-[10px] text-mute mt-1 tracking-wider font-mono">
-            red team platform
+            offensive security platform
           </span>
         </div>
       </div>

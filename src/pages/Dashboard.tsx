@@ -48,7 +48,7 @@ export const Dashboard: React.FC = () => {
       <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 pb-6 border-b border-edge">
         <div>
           <h1 className="text-2xl font-semibold" style={{ color: colors.paper }}>
-            Red Team Operation Control Center
+            GHOSTSEC
           </h1>
           <p className="text-sm text-mute mt-1">
             {activeEngagement
