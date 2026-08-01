@@ -11,7 +11,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { colors } from '../theme';
 
 export const Reconnaissance: React.FC = () => {
-  const { activeEngagement, activeTargets, dispatch } = useApp();
+  const { activeEngagement, activeTargets, activeToolResults, dispatch } = useApp();
   const tools = ToolRegistry.getEnabledTools();
 
   const [selectedTargetId, setSelectedTargetId] = useSessionState<string>('recon.selectedTargetId', activeTargets[0]?.id || '');
@@ -19,6 +19,17 @@ export const Reconnaissance: React.FC = () => {
   const [toolParams, setToolParams] = useSessionState<Record<string, any>>('recon.toolParams', {});
   const [isExecuting, setIsExecuting] = useState(false);
   const [currentResult, setCurrentResult] = useSessionState<ToolResult | null>('recon.currentResult', null);
+
+  // Fall back to the most recent tool result persisted for the active engagement
+  // (store → localStorage → SQLite) so output survives page navigation and refresh.
+  // Sort by start/end time since DB reload order is not guaranteed.
+  const latestPersistedResult = [...activeToolResults]
+    .sort((a, b) => {
+      const ta = new Date(a.endTime || a.startTime || 0).getTime();
+      const tb = new Date(b.endTime || b.startTime || 0).getTime();
+      return tb - ta;
+    })[0] ?? null;
+  const displayResult = currentResult ?? latestPersistedResult;
 
   // New Target Modal state
   const [isTargetModalOpen, setIsTargetModalOpen] = useState(false);
@@ -284,7 +295,7 @@ export const Reconnaissance: React.FC = () => {
                 ? `$ ${selectedTool.id} target=${selectedTarget.ip || selectedTarget.hostname}`
                 : undefined
             }
-            output={currentResult?.rawOutput || 'Select a tool and target host above, then click Execute.'}
+            output={displayResult?.rawOutput || 'Select a tool and target host above, then click Execute.'}
             loading={isExecuting}
           />
         </div>
