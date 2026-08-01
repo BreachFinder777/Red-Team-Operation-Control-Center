@@ -11,8 +11,8 @@ dist
 dist-ssr
 *.local
 
-# Local SQLite database
-data
+# Local SQLite database (root only — not src/data/)
+/data
 
 # Editor directories and files
 .vscode/*
