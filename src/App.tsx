@@ -5,6 +5,11 @@ import { Sidebar } from './components/Sidebar';
 import { Dashboard } from './pages/Dashboard';
 import { Engagements } from './pages/Engagements';
 import { Reconnaissance } from './pages/Reconnaissance';
+import { VulnerabilityScanning } from './pages/VulnerabilityScanning';
+import { WebApplication } from './pages/WebApplication';
+import { BruteForce } from './pages/BruteForce';
+import { Exploitation } from './pages/Exploitation';
+import { PostExploitation } from './pages/PostExploitation';
 import { Vulnerabilities } from './pages/Vulnerabilities';
 import { AttackPaths } from './pages/AttackPaths';
 import { Simulation } from './pages/Simulation';
@@ -25,6 +30,11 @@ export const App: React.FC = () => {
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/engagements" element={<Engagements />} />
                 <Route path="/recon" element={<Reconnaissance />} />
+                <Route path="/vuln-scan" element={<VulnerabilityScanning />} />
+                <Route path="/web-app" element={<WebApplication />} />
+                <Route path="/brute-force" element={<BruteForce />} />
+                <Route path="/exploitation" element={<Exploitation />} />
+                <Route path="/post-exploitation" element={<PostExploitation />} />
                 <Route path="/vulnerabilities" element={<Vulnerabilities />} />
                 <Route path="/attack-paths" element={<AttackPaths />} />
                 <Route path="/simulation" element={<Simulation />} />

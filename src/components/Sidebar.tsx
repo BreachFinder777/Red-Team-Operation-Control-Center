@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Target, Radar, ShieldAlert,
   GitMerge, Flame, FileText, Grid, Wrench, Terminal as TerminalIcon, Activity,
+  Globe, KeyRound, Zap, Crosshair,
 } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { checkBackendHealth } from '../services/api';
@@ -12,6 +13,11 @@ const navItems = [
   { path: '/',              label: 'Dashboard',         icon: LayoutDashboard },
   { path: '/engagements',   label: 'Engagements',       icon: Target },
   { path: '/recon',         label: 'Reconnaissance',    icon: Radar },
+  { path: '/vuln-scan',     label: 'Vuln Scanning',     icon: ShieldAlert },
+  { path: '/web-app',       label: 'Web App Testing',   icon: Globe },
+  { path: '/brute-force',   label: 'Brute Force',       icon: KeyRound },
+  { path: '/exploitation',  label: 'Exploitation',      icon: Zap },
+  { path: '/post-exploitation', label: 'Post-Exploit',  icon: Crosshair },
   { path: '/vulnerabilities', label: 'Vulnerabilities', icon: ShieldAlert },
   { path: '/attack-paths',  label: 'Attack Paths',      icon: GitMerge },
   { path: '/simulation',    label: 'Simulation',        icon: Flame },
