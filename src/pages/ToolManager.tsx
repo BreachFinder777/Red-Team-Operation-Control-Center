@@ -1,0 +1,256 @@
+import React, { useState } from 'react';
+import { ToolRegistry } from '../tools/ToolRegistry.ts';
+import '../tools/builtin'; // registers tools
+import { RedTeamTool, ToolCategory } from '../types/index';
+import { Wrench, Plus, CheckCircle, AlertCircle, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Modal } from '../components/Modal';
+import { v4 as uuidv4 } from 'uuid';
+
+const HTB = '#7dd33b';
+const BORDER = '#1f2937';
+const DARK_BG = '#0a0e14';
+
+export const ToolManager: React.FC = () => {
+  const [tools, setTools] = useState<RedTeamTool[]>(ToolRegistry.getAllTools());
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const [form, setForm] = useState({
+    name: '',
+    category: 'recon' as ToolCategory,
+    description: '',
+    version: '1.0.0',
+    paramName: 'target',
+    paramLabel: 'Target URL / Address',
+  });
+
+  const toggleTool = (toolId: string) => {
+    const tool = ToolRegistry.getTool(toolId);
+    if (tool) {
+      ToolRegistry.setToolEnabled(toolId, !tool.enabled);
+      setTools([...ToolRegistry.getAllTools()]);
+    }
+  };
+
+  const handleCreateCustomTool = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const customTool: RedTeamTool = {
+      id: form.name.toLowerCase().replace(/\s+/g, '-'),
+      name: form.name,
+      category: form.category,
+      description: form.description,
+      version: form.version,
+      author: 'User Custom Plugin',
+      icon: 'Wrench',
+      enabled: true,
+      parameters: [
+        {
+          name: form.paramName,
+          label: form.paramLabel,
+          type: 'text',
+          required: true,
+          defaultValue: '',
+        },
+      ],
+      execute: async (params, target, engagementId) => {
+        return {
+          id: uuidv4(),
+          toolId: form.name.toLowerCase().replace(/\s+/g, '-'),
+          toolName: form.name,
+          engagementId,
+          targetId: target.id,
+          parameters: params,
+          output: `Custom tool "${form.name}" executed successfully against ${target.ip || target.hostname}.`,
+          rawOutput: `$ ${form.name} ${JSON.stringify(params)}\n\nExecution finished. Process returned exit code 0.`,
+          status: 'success',
+          startTime: new Date().toISOString(),
+          endTime: new Date().toISOString(),
+          findings: [],
+        };
+      },
+    };
+
+    ToolRegistry.register(customTool);
+    setTools([...ToolRegistry.getAllTools()]);
+    setIsModalOpen(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header Bar */}
+      <div className="flex items-center justify-between glass-panel p-5">
+        <div>
+          <h1 className="text-xl font-bold font-mono text-slate-100 flex items-center gap-2">
+            <Wrench className="w-5 h-5" style={{ color: HTB }} />
+            Modular Tool & Plugin Registry Manager
+          </h1>
+          <p className="text-xs text-slate-400">
+            Register new security tools, enable/disable modules, and configure custom tool integrations.
+          </p>
+        </div>
+        <button onClick={() => setIsModalOpen(true)} className="btn btn-primary">
+          <Plus className="w-4 h-4" /> Add Custom Tool Plugin
+        </button>
+      </div>
+
+      {/* Tools Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {tools.map((tool) => (
+          <div
+            key={tool.id}
+            className="glass-panel p-5 space-y-4 transition-all"
+            style={{
+              border: `1px solid ${tool.enabled ? BORDER : '#161d29'}`,
+              opacity: tool.enabled ? 1 : 0.55,
+              background: tool.enabled ? undefined : DARK_BG,
+            }}
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <span
+                  className="text-[10px] font-mono uppercase px-2 py-0.5 rounded font-bold"
+                  style={{
+                    background: 'rgba(125,211,59,0.08)',
+                    color: HTB,
+                    border: '1px solid rgba(125,211,59,0.25)',
+                  }}
+                >
+                  {tool.category}
+                </span>
+                <h3 className="font-bold text-slate-100 text-base mt-2">{tool.name}</h3>
+                <span className="text-xs font-mono text-slate-500">
+                  v{tool.version} • {tool.author}
+                </span>
+              </div>
+
+              <button
+                onClick={() => toggleTool(tool.id)}
+                className="transition-colors"
+                title={tool.enabled ? 'Disable Tool' : 'Enable Tool'}
+              >
+                {tool.enabled ? (
+                  <ToggleRight className="w-7 h-7" style={{ color: HTB }} />
+                ) : (
+                  <ToggleLeft className="w-7 h-7 text-slate-600" />
+                )}
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">{tool.description}</p>
+
+            <div
+              className="pt-3 flex items-center justify-between text-xs font-mono"
+              style={{ borderTop: `1px solid ${BORDER}` }}
+            >
+              <span className="text-slate-500">Params: {tool.parameters.length}</span>
+              <span
+                className={`flex items-center gap-1`}
+                style={{ color: tool.enabled ? HTB : '#4a5568' }}
+              >
+                {tool.enabled ? (
+                  <CheckCircle className="w-3.5 h-3.5" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5" />
+                )}
+                {tool.enabled ? 'ACTIVE' : 'DISABLED'}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Modal: Register Custom Tool */}
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Register Custom Security Tool Plugin">
+        <form onSubmit={handleCreateCustomTool} className="space-y-4 text-xs">
+          <div>
+            <label className="block text-slate-300 font-medium mb-1">Tool Name *</label>
+            <input
+              type="text"
+              required
+              className="input-field"
+              placeholder="e.g. Masscan / RustScan / Custom Script"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Category</label>
+              <select
+                className="input-field"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value as ToolCategory })}
+              >
+                <option value="recon">Reconnaissance</option>
+                <option value="vuln-scan">Vulnerability Scan</option>
+                <option value="exploit">Exploitation</option>
+                <option value="post-exploit">Post-Exploitation</option>
+                <option value="brute-force">Brute Force</option>
+                <option value="web">Web Application</option>
+                <option value="custom">Custom Tool</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Tool Version</label>
+              <input
+                type="text"
+                className="input-field"
+                value={form.version}
+                onChange={(e) => setForm({ ...form, version: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-medium mb-1">Description *</label>
+            <textarea
+              required
+              className="input-field h-20"
+              placeholder="What this security tool executes and tests"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </div>
+
+          <div
+            className="p-3 rounded-lg space-y-3"
+            style={{ background: DARK_BG, border: `1px solid ${BORDER}` }}
+          >
+            <span className="font-mono font-bold block" style={{ color: HTB }}>
+              Primary Parameter Configuration
+            </span>
+            <div>
+              <label className="block text-slate-400 mb-1">Parameter Key Name</label>
+              <input
+                type="text"
+                className="input-field font-mono"
+                value={form.paramName}
+                onChange={(e) => setForm({ ...form, paramName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-slate-400 mb-1">Parameter Display Label</label>
+              <input
+                type="text"
+                className="input-field"
+                value={form.paramLabel}
+                onChange={(e) => setForm({ ...form, paramLabel: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4" style={{ borderTop: `1px solid ${BORDER}` }}>
+            <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-outline">
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Register Plugin
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};

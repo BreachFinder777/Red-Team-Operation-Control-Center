@@ -1,0 +1,9 @@
+services:
+  redteam:
+    build: .
+    container_name: redteam-platform
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
