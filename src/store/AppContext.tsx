@@ -192,10 +192,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const dbState = await loadStateFromDb();
         if (cancelled) return;
         if (dbState) {
-          const migrated = migrateState(dbState);
-          dispatch({ type: 'LOAD_STATE', payload: migrated });
+          const merged = mergeStateWithLocal(migrateState(dbState), stateRef.current);
+          dispatch({ type: 'LOAD_STATE', payload: merged });
           // Keep a local copy so the UI works even if backend is later offline
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          // Ensure any records recovered from localStorage are re-pushed to the DB
+          await saveStateToDb(merged);
           setDbStatus('synced');
         } else {
           // DB empty → push whatever localStorage holds (or empty state) into the DB
@@ -268,6 +270,34 @@ export function useApp(): AppContextType {
   const context = useContext(AppContext);
   if (!context) throw new Error('useApp must be used within an AppProvider');
   return context;
+}
+
+function mergeStateWithLocal(dbState: AppState, localState: AppState): AppState {
+  const collections: (keyof AppState)[] = [
+    'engagements', 'targets', 'findings', 'vulnerabilities',
+    'attackPaths', 'simulations', 'toolResults', 'activityLog',
+  ];
+  const merged: AppState = { ...dbState };
+  for (const key of collections) {
+    const dbList = (dbState[key] as any[]) || [];
+    const localList = (localState?.[key] as any[]) || [];
+    const byId = new Map<string, any>();
+    for (const item of [...dbList, ...localList]) {
+      if (item && typeof item.id === 'string') byId.set(item.id, item);
+    }
+    (merged as any)[key] = Array.from(byId.values());
+  }
+  // toolResults / activityLog / findings are append-only logs; keep newest first.
+  merged.toolResults = [...(merged.toolResults || [])].sort((a: any, b: any) =>
+    new Date(b.endTime || b.startTime || 0).getTime() - new Date(a.endTime || a.startTime || 0).getTime()
+  );
+  merged.activityLog = [...(merged.activityLog || [])].sort((a: any, b: any) =>
+    new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+  );
+  merged.findings = [...(merged.findings || [])].sort((a: any, b: any) =>
+    new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+  return merged;
 }
 
 function migrateState(parsed: AppState): AppState {
