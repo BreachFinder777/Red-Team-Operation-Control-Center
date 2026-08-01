@@ -1,11 +1,5 @@
 import React, { useMemo, useState } from 'react';
-
-const HTB = '#7dd33b';
-const RED = '#f47070';
-const AMBER = '#f0a65a';
-const BLUE = '#5da7ff';
-const BORDER = '#1f2937';
-const DARK_BG = '#0a0e14';
+import { colors, rating } from '../theme';
 
 export interface CVSSMetrics {
   AV: 'N' | 'A' | 'L' | 'P';
@@ -54,25 +48,19 @@ export function calculateCVSS(metrics: CVSSMetrics): { score: number; vector: st
   baseScore = Math.max(0, Math.min(10, baseScore));
   const score = Math.round(baseScore * 10) / 10;
 
-  let rating: string;
-  if (score === 0) rating = 'None';
-  else if (score < 4) rating = 'Low';
-  else if (score < 7) rating = 'Medium';
-  else if (score < 9) rating = 'High';
-  else rating = 'Critical';
+  let ratingName: string;
+  if (score === 0) ratingName = 'None';
+  else if (score < 4) ratingName = 'Low';
+  else if (score < 7) ratingName = 'Medium';
+  else if (score < 9) ratingName = 'High';
+  else ratingName = 'Critical';
 
   const vector = `CVSS:3.1/AV:${metrics.AV}/AC:${metrics.AC}/PR:${metrics.PR}/UI:${metrics.UI}/S:${metrics.S}/C:${metrics.C}/I:${metrics.I}/A:${metrics.A}`;
-  return { score, vector, rating };
+  return { score, vector, rating: ratingName };
 }
 
-export function ratingColor(rating: string): string {
-  switch (rating) {
-    case 'Critical': return RED;
-    case 'High': return AMBER;
-    case 'Medium': return BLUE;
-    case 'Low': return HTB;
-    default: return '#64748b';
-  }
+export function ratingColor(ratingName: string): string {
+  return rating[ratingName as keyof typeof rating] || colors.faint;
 }
 
 const GROUP_DEFS: { key: keyof CVSSMetrics; label: string; options: { value: string; label: string }[] }[] = [
@@ -103,24 +91,26 @@ export const CVSSCalculator: React.FC<Props> = ({ initial, onChange }) => {
   };
 
   return (
-    <div className="space-y-4" style={{ background: DARK_BG, border: `1px solid ${BORDER}`, borderRadius: '12px', padding: '16px' }}>
-      <div className="flex items-center justify-between">
+    <div className="border border-edge bg-panel p-6 space-y-6">
+      <div className="flex items-start justify-between">
         <div>
-          <span className="text-xs font-mono font-bold" style={{ color: HTB }}>CVSS 3.1 BASE SCORE CALCULATOR</span>
-          <p className="text-[10px] text-slate-500 font-mono mt-0.5">Adjust metrics to derive severity score</p>
+          <span className="block text-xs font-mono font-semibold tracking-wider" style={{ color: colors.signal }}>
+            CVSS 3.1 BASE SCORE CALCULATOR
+          </span>
+          <p className="text-[11px] text-mute font-mono mt-1">Adjust metrics to derive severity score</p>
         </div>
         <div className="text-right">
-          <div className="text-3xl font-bold font-mono" style={{ color: ratingColor(result.rating) }}>{result.score.toFixed(1)}</div>
-          <div className="text-[10px] font-mono uppercase" style={{ color: ratingColor(result.rating) }}>{result.rating}</div>
+          <div className="text-3xl font-semibold font-mono" style={{ color: ratingColor(result.rating) }}>{result.score.toFixed(1)}</div>
+          <div className="text-[10px] font-mono uppercase tracking-wider" style={{ color: ratingColor(result.rating) }}>{result.rating}</div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {GROUP_DEFS.map((g) => (
-          <div key={g.key} className="p-2 rounded-lg" style={{ background: '#11161f', border: `1px solid ${BORDER}` }}>
-            <label className="block text-[9px] font-mono uppercase tracking-widest text-slate-500 mb-1">{g.label}</label>
+          <div key={g.key}>
+            <label className="block text-[10px] font-mono uppercase tracking-widest text-mute mb-1">{g.label}</label>
             <select
-              className="input-field !py-1 text-[11px]"
+              className="input-field !h-8 !py-0 text-[11px]"
               value={metrics[g.key]}
               onChange={(e) => update(g.key, e.target.value)}
             >
@@ -130,8 +120,8 @@ export const CVSSCalculator: React.FC<Props> = ({ initial, onChange }) => {
         ))}
       </div>
 
-      <div className="p-2 rounded font-mono text-[11px] break-all" style={{ background: '#0a0e14', border: `1px dashed ${BORDER}`, color: '#8b98a9' }}>
-        <span className="text-slate-500">VECTOR: </span>{result.vector}
+      <div className="px-3 py-2 border border-dashed border-edge font-mono text-[11px] break-all text-mute">
+        <span className="text-faint">VECTOR: </span>{result.vector}
       </div>
     </div>
   );

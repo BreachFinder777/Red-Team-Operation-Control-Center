@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { colors } from '../theme';
 
 interface ModalProps {
   isOpen: boolean;
@@ -23,16 +24,17 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
   const widths = { md: 'max-w-2xl', lg: 'max-w-4xl', xl: 'max-w-6xl' };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-      <div className={`glass-panel w-full ${widths[size]} bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden rounded-xl`}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-8" style={{ background: 'rgba(8,9,11,0.72)' }}>
+      <div className={`bg-panel w-full ${widths[size]} border border-edge overflow-hidden`}>
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-100 font-mono tracking-wide">{title}</h2>
+        <div className="px-6 h-12 flex items-center justify-between border-b border-edge">
+          <h2 className="text-sm font-semibold font-mono tracking-wide" style={{ color: colors.paper }}>{title}</h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
+            className="btn btn-ghost !h-8 !w-8 !px-0"
+            aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 

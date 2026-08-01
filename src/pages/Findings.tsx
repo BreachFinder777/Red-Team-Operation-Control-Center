@@ -8,31 +8,24 @@ import { CVSSCalculator, calculateCVSS, CVSSMetrics, ratingColor } from '../comp
 import { Finding, Severity, FindingStatus, Evidence } from '../types/index';
 import { useSessionState } from '../hooks/useSessionState';
 import { v4 as uuidv4 } from 'uuid';
-
-const PURPLE = '#a78bfa';
-const HTB = '#7dd33b';
-const BORDER = '#1f2937';
-const DARK_BG = '#0a0e14';
-const PANEL2 = '#11161f';
-const RED = '#f47070';
-const AMBER = '#f0a65a';
-const BLUE = '#5da7ff';
+import { colors, sev, rating } from '../theme';
 
 const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low', 'info'];
 const STATUSES: FindingStatus[] = ['draft', 'confirmed', 'reported', 'remediated', 'accepted-risk'];
 const EVIDENCE_TYPES: Evidence['type'][] = ['command-output', 'screenshot', 'log', 'request-response', 'note', 'file', 'pcap'];
 
+const statusColor: Record<FindingStatus, string> = {
+  draft: colors.faint,
+  confirmed: sev.high,
+  reported: sev.medium,
+  remediated: sev.low,
+  'accepted-risk': sev.critical,
+};
+
 const CategoryBadge: React.FC<{ category: FindingStatus }> = ({ category }) => {
-  const map: Record<FindingStatus, { bg: string; color: string }> = {
-    draft:           { bg: 'rgba(74,85,104,0.15)',  color: '#8b98a9' },
-    confirmed:       { bg: 'rgba(240,166,90,0.12)',  color: AMBER },
-    reported:        { bg: 'rgba(93,167,255,0.12)', color: BLUE },
-    remediated:      { bg: 'rgba(125,211,59,0.12)',  color: HTB },
-    'accepted-risk': { bg: 'rgba(167,139,250,0.12)', color: '#a78bfa' },
-  };
-  const s = map[category] || map.draft;
+  const c = statusColor[category];
   return (
-    <span className="badge text-[10px] px-2 py-0.5 rounded-full font-bold" style={{ background: s.bg, color: s.color, border: `1px solid ${s.color}40` }}>
+    <span className="badge text-[10px]" style={{ color: c, borderColor: c, background: `${c}14` }}>
       {category.replace('-', ' ')}
     </span>
   );
@@ -218,46 +211,49 @@ export const Findings: React.FC = () => {
 
   const sevCounts = SEVERITIES.reduce((acc, s) => { acc[s] = activeFindings.filter((f) => f.severity === s).length; return acc; }, {} as Record<Severity, number>);
 
+  const sevColorMap: Record<Severity, string> = {
+    critical: sev.critical,
+    high: sev.high,
+    medium: sev.medium,
+    low: sev.low,
+    info: sev.info,
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between glass-panel p-5">
+    <div className="space-y-8">
+      {/* Structural page header — not a card */}
+      <div className="flex items-end justify-between gap-4 pb-6 border-b border-edge">
         <div>
-          <h1 className="text-xl font-bold font-mono text-slate-100 flex items-center gap-2">
-            <FileText className="w-5 h-5" style={{ color: HTB }} />
+          <h1 className="text-2xl font-semibold flex items-center gap-2" style={{ color: colors.paper }}>
+            <FileText className="w-5 h-5" style={{ color: colors.signal }} />
             Findings & Evidence
           </h1>
-          <p className="text-xs text-slate-400">Document, score with CVSS 3.1, classify, and attach forensic evidence per finding.</p>
+          <p className="text-sm text-mute mt-1">Document, score with CVSS 3.1, classify, and attach forensic evidence per finding.</p>
         </div>
         <button onClick={openAdd} className="btn btn-primary">
           <Plus className="w-4 h-4" /> Add Finding
         </button>
       </div>
 
-      {/* Severity Summary Bar */}
-      <div className="glass-panel p-4 grid grid-cols-5 gap-3">
-        {SEVERITIES.map((s) => {
-          const colors: Record<Severity, string> = { critical: RED, high: AMBER, medium: BLUE, low: HTB, info: PURPLE };
-          return (
-            <div
-              key={s}
-              className="rounded-xl p-3 text-center cursor-pointer transition-all"
-              style={{
-                background: severityFilter === s ? `rgba(${s === 'critical' ? '255,62,62' : s === 'high' ? '255,183,3' : s === 'medium' ? '78,161,255' : '159,239,0'},0.10)` : DARK_BG,
-                border: `1px solid ${severityFilter === s ? colors[s] : BORDER}`,
-              }}
-              onClick={() => setSeverityFilter(severityFilter === s ? 'all' : s)}
-            >
-              <div className="text-2xl font-bold font-mono" style={{ color: colors[s] }}>{sevCounts[s]}</div>
-              <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400">{s}</div>
-            </div>
-          );
-        })}
+      {/* Severity Summary Bar — functional filter, not decorated cards */}
+      <div className="grid grid-cols-5 gap-4 border-b border-edge pb-4">
+        {SEVERITIES.map((s) => (
+          <button
+            key={s}
+            className={`px-4 py-3 text-left border transition-colors duration-100 ${
+              severityFilter === s ? 'bg-raised border-edge' : 'bg-transparent border-transparent hover:bg-raised hover:border-edge'
+            }`}
+            onClick={() => setSeverityFilter(severityFilter === s ? 'all' : s)}
+          >
+            <div className="text-2xl font-semibold font-mono" style={{ color: sevColorMap[s] }}>{sevCounts[s]}</div>
+            <div className="text-[10px] font-mono uppercase tracking-widest text-mute">{s}</div>
+          </button>
+        ))}
       </div>
 
       {/* Filters */}
-      <div className="glass-panel p-4 flex flex-wrap items-center gap-3">
-        <input type="text" className="input-field flex-1 min-w-[200px]" placeholder="Search findings, CVEs..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-4">
+        <input type="text" className="input-field flex-1 min-w-[200px]" placeholder="Search findings, CVEs…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select className="input-field w-44" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="all">All Statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s.replace('-', ' ')}</option>)}
@@ -266,45 +262,45 @@ export const Findings: React.FC = () => {
           <option value="all">All Severities</option>
           {SEVERITIES.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
         </select>
-        <span className="text-xs font-mono text-slate-500 ml-auto">{filtered.length} / {activeFindings.length} findings</span>
+        <span className="text-xs font-mono text-mute ml-auto">{filtered.length} / {activeFindings.length} findings</span>
       </div>
 
       {/* Findings List */}
-      <div className="space-y-4">
+      <div className="space-y-6">
         {filtered.length === 0 ? (
-          <div className="glass-panel p-10 text-center text-slate-500">
-            <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">No findings match your filters. Run scans in <Link className="underline" to="/recon" style={{ color: HTB }}>Recon</Link> or add manually.</p>
+          <div className="panel px-6 py-10 text-center text-mute">
+            <FileText className="w-8 h-8 mx-auto mb-3 opacity-30" />
+            <p className="text-sm">No findings match your filters. Run scans in <Link className="underline" to="/recon" style={{ color: colors.signal }}>Recon</Link> or add manually.</p>
           </div>
         ) : (
           filtered.map((finding) => {
             const target = activeTargets.find((t) => t.id === finding.targetId);
             return (
-              <div key={finding.id} className="glass-panel p-6 space-y-4" style={{ border: `1px solid ${BORDER}` }}>
+              <div key={finding.id} className="border border-edge bg-panel p-6 space-y-4">
                 {/* Top row */}
                 <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-3">
                       <SeverityBadge severity={finding.severity} />
                       <CategoryBadge category={finding.status} />
-                      <span className="text-xs font-mono font-bold" style={{ color: ratingColor(finding.severity) }}>
+                      <span className="text-xs font-mono font-semibold" style={{ color: ratingColor(finding.severity) }}>
                         CVSS {finding.cvssScore.toFixed(1)}
                       </span>
                       {finding.assignedTo && (
-                        <span className="flex items-center gap-1 text-[10px] font-mono text-slate-500">
+                        <span className="flex items-center gap-1 text-[10px] font-mono text-mute">
                           <UserCheck className="w-3 h-3" /> {finding.assignedTo}
                         </span>
                       )}
                     </div>
-                    <h3 className="font-bold text-slate-100 text-base">{finding.title}</h3>
-                    <div className="flex flex-wrap gap-3 text-xs font-mono text-slate-500">
-                      {finding.cveIds.map((c) => <span key={c} style={{ color: HTB }}>{c}</span>)}
-                      {finding.mitretechniqueIds.map((t) => <span key={t} style={{ color: '#a78bfa' }}>{t}</span>)}
+                    <h3 className="font-semibold text-base" style={{ color: colors.paper }}>{finding.title}</h3>
+                    <div className="flex flex-wrap gap-3 text-xs font-mono text-mute">
+                      {finding.cveIds.map((c) => <span key={c} style={{ color: colors.signal }}>{c}</span>)}
+                      {finding.mitretechniqueIds.map((t) => <span key={t} style={{ color: sev.info }}>{t}</span>)}
                     </div>
                     {finding.affectedAsset && (
-                      <div className="text-[11px] font-mono text-slate-400">
-                        <Link2 className="w-3 h-3 inline mr-1" style={{ color: HTB }} />Affected: <span style={{ color: HTB }}>{finding.affectedAsset}</span>
-                        {target && <span className="text-slate-500"> — {target.hostname || target.ip}</span>}
+                      <div className="text-[11px] font-mono text-mute">
+                        <Link2 className="w-3 h-3 inline mr-1" style={{ color: colors.signal }} />Affected: <span style={{ color: colors.signal }}>{finding.affectedAsset}</span>
+                        {target && <span className="text-mute"> — {target.hostname || target.ip}</span>}
                       </div>
                     )}
                   </div>
@@ -312,50 +308,49 @@ export const Findings: React.FC = () => {
                     {finding.status !== 'remediated' && (
                       <button
                         onClick={() => markRemediated(finding)}
-                        className="p-1.5 rounded flex items-center gap-1 text-[10px] font-mono font-semibold transition-colors"
-                        style={{ color: HTB, background: 'rgba(125,211,59,0.08)', border: `1px solid rgba(125,211,59,0.3)` }}
+                        className="btn btn-ghost !h-7 !px-2 text-[10px] font-mono"
                         title="Mark as remediated"
                       >
                         <Check className="w-3.5 h-3.5" /> Remediate
                       </button>
                     )}
-                    <button onClick={() => openEdit(finding)} className="p-1.5 text-slate-500 hover:text-slate-200 rounded transition-colors" title="Edit">
+                    <button onClick={() => openEdit(finding)} className="btn btn-ghost !h-7 !w-7 !px-0" title="Edit">
                       <Edit3 className="w-4 h-4" />
                     </button>
-                    <button onClick={() => dispatch({ type: 'DELETE_FINDING', payload: finding.id })} className="p-1.5 text-slate-500 hover:text-red-400 rounded transition-colors" title="Delete">
+                    <button onClick={() => dispatch({ type: 'DELETE_FINDING', payload: finding.id })} className="btn btn-ghost !h-7 !w-7 !px-0 text-sev-critical" title="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-300 leading-relaxed">{finding.description}</p>
+                <p className="text-xs leading-relaxed" style={{ color: colors.paper }}>{finding.description}</p>
 
                 {/* Impact + Remediation */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 rounded-lg" style={{ background: DARK_BG, border: `1px solid ${BORDER}` }}>
-                    <span className="font-bold block mb-1 font-mono text-slate-500">IMPACT</span>
-                    <span className="text-slate-300">{finding.impact || finding.businessImpact || 'Not documented'}</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="px-3 py-3 bg-ink border border-edge">
+                    <span className="section-label block mb-1">Impact</span>
+                    <span className="text-mute">{finding.impact || finding.businessImpact || 'Not documented'}</span>
                   </div>
-                  <div className="p-3 rounded-lg" style={{ background: DARK_BG, border: `1px solid rgba(125,211,59,0.15)` }}>
-                    <span className="font-bold block mb-1 font-mono text-slate-500">REMEDIATION</span>
-                    <span style={{ color: HTB }}>{finding.remediation || 'Not documented'}</span>
+                  <div className="px-3 py-3 bg-ink border border-edge">
+                    <span className="section-label block mb-1">Remediation</span>
+                    <span style={{ color: colors.signal }}>{finding.remediation || 'Not documented'}</span>
                   </div>
                 </div>
 
                 {/* Evidence */}
                 {finding.evidence.length > 0 && (
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-mono uppercase tracking-widest text-slate-600 flex items-center gap-1">
+                  <div className="space-y-3">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-faint flex items-center gap-1">
                       <Paperclip className="w-3 h-3" /> Evidence ({finding.evidence.length})
                     </span>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {finding.evidence.map((ev) => (
-                        <div key={ev.id} className="p-3 rounded-lg text-xs font-mono overflow-x-auto" style={{ background: DARK_BG, border: `1px solid ${BORDER}`, color: '#8b98a9' }}>
+                        <div key={ev.id} className="px-3 py-3 text-xs font-mono overflow-x-auto bg-ink border border-edge" style={{ color: colors.mute }}>
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-slate-500 flex items-center gap-1">
+                            <span className="text-mute flex items-center gap-1">
                               <TerminalSquare className="w-3 h-3" /> {ev.type.replace('-', ' ')} — {ev.title}
                             </span>
-                            <span className="text-[9px] text-slate-600">{new Date(ev.timestamp).toLocaleDateString()}</span>
+                            <span className="text-[9px] text-faint">{new Date(ev.timestamp).toLocaleDateString()}</span>
                           </div>
                           <pre className="whitespace-pre-wrap">{ev.content.substring(0, 250)}{ev.content.length > 250 ? '...' : ''}</pre>
                         </div>
@@ -365,19 +360,19 @@ export const Findings: React.FC = () => {
                 )}
 
                 {finding.verifiedAt && (
-                  <div className="flex items-center gap-1 text-[10px] font-mono text-slate-500">
+                  <div className="flex items-center gap-1 text-[10px] font-mono text-mute">
                     <Clock className="w-3 h-3" /> Verified {new Date(finding.verifiedAt).toLocaleString()}
                   </div>
                 )}
 
                 {/* Timestamps */}
-                <div className="flex flex-wrap items-center gap-4 pt-2 text-[10px] font-mono text-slate-500 border-t" style={{ borderColor: BORDER }}>
+                <div className="flex flex-wrap items-center gap-4 pt-3 text-[10px] font-mono text-mute border-t border-edge">
                   {finding.createdAt ? (
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3" /> Created {new Date(finding.createdAt).toLocaleString()}
                     </span>
                   ) : (
-                    <span className="text-slate-600">No timestamp recorded</span>
+                    <span className="text-faint">No timestamp recorded</span>
                   )}
                   {finding.createdAt && finding.updatedAt && finding.updatedAt !== finding.createdAt && (
                     <span className="flex items-center gap-1">
@@ -395,7 +390,7 @@ export const Findings: React.FC = () => {
       <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); setEditingId(null); }} title={editingId ? 'Edit Finding' : 'Log New Finding'} size="lg">
         <form onSubmit={handleSubmit} className="space-y-4 text-xs max-h-[70vh] overflow-y-auto pr-2">
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Finding Title *</label>
+            <label className="block text-paper font-medium mb-1">Finding Title *</label>
             <input type="text" required className="input-field" placeholder="e.g. Unauthenticated RCE via Apache Struts" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </div>
 
@@ -403,81 +398,81 @@ export const Findings: React.FC = () => {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Severity</label>
+              <label className="block text-paper font-medium mb-1">Severity</label>
               <select className="input-field" value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value as Severity })}>
                 {SEVERITIES.map((s) => <option key={s} value={s} className="capitalize">{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Status</label>
+              <label className="block text-paper font-medium mb-1">Status</label>
               <select className="input-field" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as FindingStatus })}>
                 {STATUSES.map((s) => <option key={s} value={s}>{s.replace('-', ' ')}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Target</label>
+              <label className="block text-paper font-medium mb-1">Target</label>
               <select className="input-field" value={form.targetId} onChange={(e) => setForm({ ...form, targetId: e.target.value })}>
                 <option value="">— Select target —</option>
                 {activeTargets.map((t) => <option key={t.id} value={t.id}>{t.ip} {t.hostname && `(${t.hostname})`}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Assigned To</label>
+              <label className="block text-paper font-medium mb-1">Assigned To</label>
               <input type="text" className="input-field" placeholder="Operator name" value={form.assignedTo} onChange={(e) => setForm({ ...form, assignedTo: e.target.value })} />
             </div>
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Affected Asset / Endpoint</label>
+            <label className="block text-paper font-medium mb-1">Affected Asset / Endpoint</label>
             <input type="text" className="input-field font-mono" placeholder="https://app.example.com/login" value={form.affectedAsset} onChange={(e) => setForm({ ...form, affectedAsset: e.target.value })} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-slate-300 font-medium mb-1">CVE IDs (comma separated)</label>
+              <label className="block text-paper font-medium mb-1">CVE IDs (comma separated)</label>
               <input type="text" className="input-field font-mono" placeholder="CVE-2021-44228, CVE-2023-1234" value={form.cveInput} onChange={(e) => setForm({ ...form, cveInput: e.target.value })} />
             </div>
             <div>
-              <label className="block text-slate-300 font-medium mb-1">MITRE Technique IDs (comma separated)</label>
+              <label className="block text-paper font-medium mb-1">MITRE Technique IDs (comma separated)</label>
               <input type="text" className="input-field font-mono" placeholder="T1190, T1059" value={form.mitretechniqueIds} onChange={(e) => setForm({ ...form, mitretechniqueIds: e.target.value })} />
             </div>
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Description *</label>
-            <textarea required className="input-field h-20" placeholder="Explain the vulnerability mechanism and root cause..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <label className="block text-paper font-medium mb-1">Description *</label>
+            <textarea required className="input-field" placeholder="Explain the vulnerability mechanism and root cause…" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Technical Details</label>
-            <textarea className="input-field h-20" placeholder="Exploitation details, PoC notes, affected versions" value={form.technicalDetails} onChange={(e) => setForm({ ...form, technicalDetails: e.target.value })} />
+            <label className="block text-paper font-medium mb-1">Technical Details</label>
+            <textarea className="input-field" placeholder="Exploitation details, PoC notes, affected versions" value={form.technicalDetails} onChange={(e) => setForm({ ...form, technicalDetails: e.target.value })} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Business / Technical Impact</label>
+              <label className="block text-paper font-medium mb-1">Business / Technical Impact</label>
               <input type="text" className="input-field" placeholder="e.g. Full domain controller compromise" value={form.impact} onChange={(e) => setForm({ ...form, impact: e.target.value })} />
             </div>
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Remediation Guidance</label>
-              <input type="text" className="input-field" placeholder="e.g. Upgrade to patched version ..." value={form.remediation} onChange={(e) => setForm({ ...form, remediation: e.target.value })} />
+              <label className="block text-paper font-medium mb-1">Remediation Guidance</label>
+              <input type="text" className="input-field" placeholder="e.g. Upgrade to patched version …" value={form.remediation} onChange={(e) => setForm({ ...form, remediation: e.target.value })} />
             </div>
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Steps to Reproduce</label>
-            <textarea className="input-field h-16" placeholder="Step-by-step reproduction instructions" value={form.stepsToReproduce} onChange={(e) => setForm({ ...form, stepsToReproduce: e.target.value })} />
+            <label className="block text-paper font-medium mb-1">Steps to Reproduce</label>
+            <textarea className="input-field" placeholder="Step-by-step reproduction instructions" value={form.stepsToReproduce} onChange={(e) => setForm({ ...form, stepsToReproduce: e.target.value })} />
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">References (one per line)</label>
-            <textarea className="input-field h-16" placeholder="https://cve.mitre.org/..." value={form.references} onChange={(e) => setForm({ ...form, references: e.target.value })} />
+            <label className="block text-paper font-medium mb-1">References (one per line)</label>
+            <textarea className="input-field" placeholder="https://cve.mitre.org/…" value={form.references} onChange={(e) => setForm({ ...form, references: e.target.value })} />
           </div>
 
           {/* Evidence Builder */}
-          <div className="p-3 rounded-lg" style={{ background: PANEL2, border: `1px solid ${BORDER}` }}>
-            <span className="font-bold text-slate-300 flex items-center gap-1.5 mb-2">
-              <Paperclip className="w-3.5 h-3.5" style={{ color: HTB }} /> Evidence Attachments ({form.evidence.length})
+          <div className="px-3 py-4 bg-panel border border-edge">
+            <span className="font-medium text-paper flex items-center gap-2 mb-3">
+              <Paperclip className="w-3.5 h-3.5" style={{ color: colors.signal }} /> Evidence Attachments ({form.evidence.length})
             </span>
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <select className="input-field w-44" value={evidenceDraft.type} onChange={(e) => setEvidenceDraft({ ...evidenceDraft, type: e.target.value as Evidence['type'] })}>
@@ -485,18 +480,18 @@ export const Findings: React.FC = () => {
               </select>
               <input type="text" className="input-field flex-1 min-w-[180px]" placeholder="Evidence title (e.g. nikto output)" value={evidenceDraft.title} onChange={(e) => setEvidenceDraft({ ...evidenceDraft, title: e.target.value })} />
             </div>
-            <textarea className="input-field h-16 mb-2" placeholder="Paste tool output / command / log excerpt..." value={evidenceDraft.content} onChange={(e) => setEvidenceDraft({ ...evidenceDraft, content: e.target.value })} />
+            <textarea className="input-field mb-3" placeholder="Paste tool output / command / log excerpt…" value={evidenceDraft.content} onChange={(e) => setEvidenceDraft({ ...evidenceDraft, content: e.target.value })} />
             <button type="button" onClick={addEvidence} className="btn btn-outline text-[11px]">
               <Plus className="w-3 h-3" /> Attach Evidence
             </button>
             {form.evidence.length > 0 && (
-              <div className="mt-3 space-y-1.5">
+              <div className="mt-4 space-y-2">
                 {form.evidence.map((ev) => (
-                  <div key={ev.id} className="flex items-center justify-between p-2 rounded text-[11px] font-mono" style={{ background: DARK_BG, border: `1px solid ${BORDER}` }}>
-                    <span className="text-slate-300 truncate">
-                      <span className="text-slate-500">{ev.type.replace('-', ' ')}</span> — {ev.title}
+                  <div key={ev.id} className="flex items-center justify-between px-3 py-2 text-[11px] font-mono bg-ink border border-edge">
+                    <span className="text-mute truncate">
+                      <span className="text-faint">{ev.type.replace('-', ' ')}</span> — {ev.title}
                     </span>
-                    <button type="button" onClick={() => removeEvidence(ev.id)} className="text-slate-500 hover:text-red-400">
+                    <button type="button" onClick={() => removeEvidence(ev.id)} className="text-mute hover:text-sev-critical">
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -505,7 +500,7 @@ export const Findings: React.FC = () => {
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4" style={{ borderTop: `1px solid ${BORDER}` }}>
+          <div className="flex justify-end gap-3 pt-4 border-t border-edge">
             <button type="button" onClick={() => { setIsModalOpen(false); setEditingId(null); }} className="btn btn-outline"><X className="w-4 h-4" /> Cancel</button>
             <button type="submit" className="btn btn-primary"><Check className="w-4 h-4" /> {editingId ? 'Update Finding' : 'Log Finding'}</button>
           </div>

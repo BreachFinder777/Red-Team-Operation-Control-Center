@@ -2,29 +2,29 @@ import React, { useState } from 'react';
 import { useApp } from '../store/AppContext';
 import { GitMerge, Plus, ArrowRight, ShieldAlert, Server, Trash2, Pencil, Check, X, Workflow, Crosshair, Network } from 'lucide-react';
 import { Modal } from '../components/Modal';
-import { AttackPath, AttackPathNode, AttackPathEdge, Severity, MitreTactic } from '../types/index';
+import { AttackPath, AttackPathNode, AttackPathEdge, Severity } from '../types/index';
 import { MITRE_TACTICS } from '../data/mitreAttack';
 import { v4 as uuidv4 } from 'uuid';
-
-const HTB = '#7dd33b';
-const PURPLE = '#a78bfa';
-const RED = '#f47070';
-const AMBER = '#f0a65a';
-const BLUE = '#5da7ff';
-const BORDER = '#1f2937';
-const DARK_BG = '#0a0e14';
-const PANEL_BG2 = '#11161f';
+import { colors, sev, rating } from '../theme';
 
 type NodeType = AttackPathNode['type'];
 
 const NODE_TYPES: { type: NodeType; label: string; color: string }[] = [
-  { type: 'entry', label: 'Entry Point', color: BLUE },
-  { type: 'target', label: 'Target / Asset', color: AMBER },
-  { type: 'technique', label: 'Technique / Tactic', color: PURPLE },
-  { type: 'objective', label: 'Objective / Crown Jewel', color: RED },
+  { type: 'entry', label: 'Entry Point', color: sev.low },
+  { type: 'target', label: 'Target / Asset', color: sev.medium },
+  { type: 'technique', label: 'Technique / Tactic', color: colors.mute },
+  { type: 'objective', label: 'Objective / Crown Jewel', color: sev.critical },
 ];
 
 const RISKS: Severity[] = ['critical', 'high', 'medium', 'low', 'info'];
+
+const edgeMeta = (probability: string) => {
+  switch (probability) {
+    case 'high': return sev.low;
+    case 'low': return sev.critical;
+    default: return sev.medium;
+  }
+};
 
 interface PlannerState {
   id: string | null;
@@ -233,15 +233,15 @@ export const AttackPaths: React.FC = () => {
   const tacticLabel = (id: string) => MITRE_TACTICS.find((t) => t.id === id)?.name || id;
 
   return (
-    <div className="space-y-6">
-      {/* Header Bar */}
-      <div className="flex items-center justify-between glass-panel p-5">
+    <div className="space-y-8">
+      {/* Structural page header — not a card */}
+      <div className="flex items-end justify-between gap-4 pb-6 border-b border-edge">
         <div>
-          <h1 className="text-xl font-bold font-mono text-slate-100 flex items-center gap-2">
-            <GitMerge className="w-5 h-5" style={{ color: PURPLE }} />
+          <h1 className="text-2xl font-semibold flex items-center gap-2" style={{ color: colors.paper }}>
+            <GitMerge className="w-5 h-5" style={{ color: colors.signal }} />
             Attack Path Planner & Graph Visualization
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-sm text-mute mt-1">
             Design and edit custom multi-stage adversary attack chains — add, connect, and configure any number of stages.
           </p>
         </div>
@@ -253,8 +253,8 @@ export const AttackPaths: React.FC = () => {
       {/* Attack Paths List */}
       <div className="space-y-6">
         {activeAttackPaths.length === 0 ? (
-          <div className="glass-panel p-10 text-center text-slate-500">
-            <Workflow className="w-10 h-10 mx-auto mb-3 opacity-30" />
+          <div className="border border-edge bg-panel px-6 py-10 text-center text-mute">
+            <Workflow className="w-8 h-8 mx-auto mb-3 opacity-30" />
             <p className="text-sm">No attack paths designed yet. Click "Create Attack Path" to map a custom attack sequence.</p>
           </div>
         ) : (
@@ -262,18 +262,20 @@ export const AttackPaths: React.FC = () => {
             const order = orderedNodes(path);
             const edgeLabels = order.slice(0, -1).map((n, i) => edgeBetween(path, n, order[i + 1])?.label || 'Next Step');
             return (
-              <div key={path.id} className="glass-panel p-6 space-y-4" style={{ border: `1px solid ${BORDER}` }}>
+              <div key={path.id} className="border border-edge bg-panel p-6 space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <h3 className="font-bold text-slate-100 text-lg flex items-center gap-2">
+                    <h3 className="font-semibold text-base flex items-center gap-2" style={{ color: colors.paper }}>
                       {path.name}
-                      <span className={`badge font-mono ${path.riskLevel === 'critical' ? 'badge-critical' : path.riskLevel === 'high' ? 'badge-high' : path.riskLevel === 'medium' ? 'badge-medium' : 'badge-low'}`}>{path.riskLevel}</span>
+                      <span className="badge text-[9px] font-mono" style={{ color: rating[path.riskLevel], borderColor: rating[path.riskLevel], background: `${rating[path.riskLevel]}14` }}>
+                        {path.riskLevel}
+                      </span>
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1">{path.description}</p>
+                    <p className="text-xs text-mute mt-1">{path.description}</p>
                     {path.mitreTactics && path.mitreTactics.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         {path.mitreTactics.map((t) => (
-                          <span key={t} className="px-2 py-0.5 rounded text-[9px] font-mono" style={{ background: 'rgba(167,139,250,0.08)', color: PURPLE, border: `1px solid rgba(167,139,250,0.3)` }}>
+                          <span key={t} className="badge text-[9px]" style={{ color: sev.info, borderColor: sev.info, background: `${sev.info}14` }}>
                             {t} · {tacticLabel(t)}
                           </span>
                         ))}
@@ -281,37 +283,37 @@ export const AttackPaths: React.FC = () => {
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={() => openEdit(path)} className="btn btn-outline text-xs py-1">
+                    <button onClick={() => openEdit(path)} className="btn btn-outline text-[11px] !h-7 !px-2 font-mono">
                       <Pencil className="w-3.5 h-3.5" /> Edit
                     </button>
-                    <button onClick={() => setIsDeleteConfirm(path.id)} className="text-slate-500 hover:text-red-400 p-1.5">
+                    <button onClick={() => setIsDeleteConfirm(path.id)} className="btn btn-ghost !h-7 !w-7 !px-0 text-sev-critical" title="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
                 {/* Visual Sequence Flow */}
-                <div className="p-6 rounded-xl overflow-x-auto" style={{ background: DARK_BG, border: `1px solid ${BORDER}` }}>
+                <div className="px-6 py-6 overflow-x-auto bg-ink border border-edge">
                   <div className="flex items-center justify-between min-w-max gap-4">
                     {order.map((node, index) => {
                       const meta = nodeTypeMeta(node.type);
                       return (
                         <React.Fragment key={node.id}>
-                          <div className="flex-1 min-w-[150px] p-4 rounded-xl text-center space-y-2 relative shadow-lg" style={{ background: PANEL_BG2, border: `1px solid ${meta.color}55` }}>
-                            <div className="w-8 h-8 mx-auto rounded-lg flex items-center justify-center" style={{ background: `${meta.color}14`, border: `1px solid ${meta.color}66` }}>
+                          <div className="flex-1 min-w-[150px] p-4 text-center space-y-2 relative border" style={{ background: colors.raised, borderColor: meta.color }}>
+                            <div className="w-8 h-8 mx-auto flex items-center justify-center border" style={{ background: `${meta.color}14`, borderColor: meta.color }}>
                               {node.type === 'entry' ? <Server className="w-4 h-4" style={{ color: meta.color }} />
                                 : node.type === 'objective' ? <ShieldAlert className="w-4 h-4" style={{ color: meta.color }} />
                                 : node.type === 'technique' ? <Workflow className="w-4 h-4" style={{ color: meta.color }} />
                                 : <Crosshair className="w-4 h-4" style={{ color: meta.color }} />}
                             </div>
-                            <div className="font-semibold text-slate-200 text-xs">{node.label}</div>
-                            <div className="text-[9px] font-mono uppercase" style={{ color: meta.color }}>{meta.label}</div>
-                            {node.data?.description && <div className="text-[9px] text-slate-500">{node.data.description}</div>}
+                            <div className="font-semibold text-xs" style={{ color: colors.paper }}>{node.label}</div>
+                            <div className="text-[9px] font-mono uppercase tracking-widest" style={{ color: meta.color }}>{meta.label}</div>
+                            {node.data?.description && <div className="text-[9px] text-faint">{node.data.description}</div>}
                           </div>
                           {index < order.length - 1 && (
                             <div className="flex flex-col items-center justify-center">
-                              <ArrowRight className="w-5 h-5" style={{ color: meta.color }} />
-                              <span className="text-[9px] font-mono text-slate-500 mt-1">{edgeLabels[index]}</span>
+                              <ArrowRight className="w-5 h-5" style={{ color: colors.signal }} />
+                              <span className="text-[9px] font-mono text-mute mt-1">{edgeLabels[index]}</span>
                             </div>
                           )}
                         </React.Fragment>
@@ -328,10 +330,10 @@ export const AttackPaths: React.FC = () => {
       {/* Delete confirm */}
       <Modal isOpen={!!isDeleteConfirm} onClose={() => setIsDeleteConfirm(null)} title="Delete Attack Path?">
         <div className="space-y-4 text-xs">
-          <p className="text-slate-300">This will permanently remove the attack path and its node/edge mapping. This action cannot be undone.</p>
-          <div className="flex justify-end gap-3 pt-4" style={{ borderTop: `1px solid ${BORDER}` }}>
+          <p className="text-mute">This will permanently remove the attack path and its node/edge mapping. This action cannot be undone.</p>
+          <div className="flex justify-end gap-3 pt-4 border-t border-edge">
             <button onClick={() => setIsDeleteConfirm(null)} className="btn btn-outline">Cancel</button>
-            <button onClick={() => isDeleteConfirm && handleDelete(isDeleteConfirm)} className="btn" style={{ background: 'rgba(244,112,112,0.15)', color: RED, border: `1px solid ${RED}55` }}>
+            <button onClick={() => isDeleteConfirm && handleDelete(isDeleteConfirm)} className="btn btn-danger">
               <Trash2 className="w-4 h-4" /> Delete Path
             </button>
           </div>
@@ -343,11 +345,11 @@ export const AttackPaths: React.FC = () => {
         <form onSubmit={handleSave} className="space-y-4 text-xs max-h-[75vh] overflow-y-auto pr-2">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-slate-300 font-medium mb-1">Attack Path Name *</label>
+              <label className="block text-paper font-medium mb-1">Attack Path Name *</label>
               <input type="text" required className="input-field" placeholder="e.g. Web RCE to Active Directory Domain Admin" value={planner.name} onChange={(e) => setPlanner({ ...planner, name: e.target.value })} />
             </div>
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Overall Risk Level</label>
+              <label className="block text-paper font-medium mb-1">Overall Risk Level</label>
               <select className="input-field" value={planner.riskLevel} onChange={(e) => setPlanner({ ...planner, riskLevel: e.target.value as Severity })}>
                 {RISKS.map((r) => <option key={r} value={r}>{r.toUpperCase()}</option>)}
               </select>
@@ -355,13 +357,13 @@ export const AttackPaths: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Path Description</label>
+            <label className="block text-paper font-medium mb-1">Path Description</label>
             <textarea className="input-field h-14" placeholder="Explain how the adversary moves through the chain" value={planner.description} onChange={(e) => setPlanner({ ...planner, description: e.target.value })} />
           </div>
 
           {/* MITRE Tactics */}
-          <div className="p-3 rounded-lg" style={{ background: PANEL_BG2, border: `1px solid ${BORDER}` }}>
-            <span className="font-bold text-slate-300 mb-2 block">MITRE TACTICS INVOLVED</span>
+          <div className="px-3 py-3 bg-panel border border-edge">
+            <span className="section-label block mb-2">MITRE Tactics Involved</span>
             <div className="flex flex-wrap gap-1.5">
               {MITRE_TACTICS.map((t) => {
                 const on = planner.mitreTactics.includes(t.id);
@@ -370,10 +372,10 @@ export const AttackPaths: React.FC = () => {
                     type="button"
                     key={t.id}
                     onClick={() => toggleTactic(t.id)}
-                    className="px-2 py-1 rounded-lg text-[10px] font-mono transition-all"
+                    className="badge text-[10px] cursor-pointer transition-colors duration-100"
                     style={on
-                      ? { background: 'rgba(167,139,250,0.12)', color: PURPLE, border: `1px solid rgba(167,139,250,0.4)` }
-                      : { background: DARK_BG, color: '#64748b', border: `1px solid ${BORDER}` }}
+                      ? { color: colors.signal, borderColor: colors.signal, background: `${colors.signal}14` }
+                      : { color: colors.mute, borderColor: colors.edge, background: colors.ink }}
                   >
                     {t.id} · {t.name}
                   </button>
@@ -385,30 +387,30 @@ export const AttackPaths: React.FC = () => {
           {/* Nodes + Edges Editor */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Nodes */}
-            <div className="p-3 rounded-lg" style={{ background: PANEL_BG2, border: `1px solid ${BORDER}` }}>
+            <div className="px-3 py-3 bg-panel border border-edge">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-bold text-slate-300 flex items-center gap-1.5">
-                  <Crosshair className="w-3.5 h-3.5" style={{ color: HTB }} /> NODES ({planner.nodes.length})
+                <span className="section-label flex items-center gap-1.5">
+                  <Crosshair className="w-3.5 h-3.5" style={{ color: colors.signal }} /> Nodes ({planner.nodes.length})
                 </span>
-                <button type="button" onClick={addNode} className="btn btn-outline text-[10px] py-1">
+                <button type="button" onClick={addNode} className="btn btn-outline text-[10px] !h-6 !px-2">
                   <Plus className="w-3 h-3" /> Add Node
                 </button>
               </div>
-              {planner.nodes.length === 0 && <p className="text-[11px] text-slate-500">No nodes. Add at least 2 to build a chain.</p>}
+              {planner.nodes.length === 0 && <p className="text-[11px] text-mute">No nodes. Add at least 2 to build a chain.</p>}
               <div className="space-y-2">
                 {planner.nodes.map((node, idx) => {
                   const meta = nodeTypeMeta(node.type);
                   const isSelected = selectedNodeId === node.id;
                   return (
-                    <div key={node.id} className="p-2 rounded-lg" style={{ background: DARK_BG, border: `1px solid ${isSelected ? meta.color : BORDER}` }}>
+                    <div key={node.id} className="px-2 py-2 bg-ink border" style={{ borderColor: isSelected ? meta.color : colors.edge }}>
                       <div className="flex items-center gap-1.5 mb-1.5">
-                        <span className="text-[9px] font-mono text-slate-500 w-6">N{idx + 1}</span>
+                        <span className="text-[9px] font-mono text-faint w-6">N{idx + 1}</span>
                         <select className="input-field !py-0.5 flex-1" value={node.type} onChange={(e) => updateNode(node.id, { type: e.target.value as NodeType })}>
                           {NODE_TYPES.map((nt) => <option key={nt.type} value={nt.type}>{nt.label}</option>)}
                         </select>
-                        <button type="button" onClick={() => moveNode(node.id, -1)} className="text-slate-500 hover:text-slate-200 px-0.5" title="Up">▲</button>
-                        <button type="button" onClick={() => moveNode(node.id, 1)} className="text-slate-500 hover:text-slate-200 px-0.5" title="Down">▼</button>
-                        <button type="button" onClick={() => removeNode(node.id)} className="text-slate-500 hover:text-red-400 px-0.5" title="Remove">
+                        <button type="button" onClick={() => moveNode(node.id, -1)} className="text-faint hover:text-paper px-0.5" title="Up">▲</button>
+                        <button type="button" onClick={() => moveNode(node.id, 1)} className="text-faint hover:text-paper px-0.5" title="Down">▼</button>
+                        <button type="button" onClick={() => removeNode(node.id)} className="text-faint hover:text-sev-critical px-0.5" title="Remove">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -420,28 +422,28 @@ export const AttackPaths: React.FC = () => {
             </div>
 
             {/* Edges */}
-            <div className="p-3 rounded-lg" style={{ background: PANEL_BG2, border: `1px solid ${BORDER}` }}>
+            <div className="px-3 py-3 bg-panel border border-edge">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-bold text-slate-300 flex items-center gap-1.5">
-                  <Network className="w-3.5 h-3.5" style={{ color: PURPLE }} /> CONNECTIONS ({planner.edges.length})
+                <span className="section-label flex items-center gap-1.5">
+                  <Network className="w-3.5 h-3.5" style={{ color: colors.signal }} /> Connections ({planner.edges.length})
                 </span>
-                <button type="button" onClick={addEdge} className="btn btn-outline text-[10px] py-1">
+                <button type="button" onClick={addEdge} className="btn btn-outline text-[10px] !h-6 !px-2">
                   <Plus className="w-3 h-3" /> Link Nodes
                 </button>
               </div>
-              {planner.edges.length === 0 && <p className="text-[11px] text-slate-500">Connect nodes with edges to define the chain direction.</p>}
+              {planner.edges.length === 0 && <p className="text-[11px] text-mute">Connect nodes with edges to define the chain direction.</p>}
               <div className="space-y-2">
                 {planner.edges.map((edge) => (
-                  <div key={edge.id} className="p-2 rounded-lg" style={{ background: DARK_BG, border: `1px solid ${BORDER}` }}>
+                  <div key={edge.id} className="px-2 py-2 bg-ink border border-edge">
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <select className="input-field !py-0.5 flex-1" value={edge.source} onChange={(e) => updateEdge(edge.id, { source: e.target.value })}>
                         {planner.nodes.map((n, i) => <option key={n.id} value={n.id}>{`N${i + 1} · ${n.label}`}</option>)}
                       </select>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+                      <ArrowRight className="w-3.5 h-3.5 text-faint flex-shrink-0" />
                       <select className="input-field !py-0.5 flex-1" value={edge.target} onChange={(e) => updateEdge(edge.id, { target: e.target.value })}>
                         {planner.nodes.map((n, i) => <option key={n.id} value={n.id}>{`N${i + 1} · ${n.label}`}</option>)}
                       </select>
-                      <button type="button" onClick={() => removeEdge(edge.id)} className="text-slate-500 hover:text-red-400 px-0.5" title="Remove">
+                      <button type="button" onClick={() => removeEdge(edge.id)} className="text-faint hover:text-sev-critical px-0.5" title="Remove">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -465,10 +467,10 @@ export const AttackPaths: React.FC = () => {
           </div>
 
           {planner.nodes.length < 2 && (
-            <p className="text-[11px] text-red-400">Add at least 2 nodes before saving.</p>
+            <p className="text-[11px] text-sev-critical">Add at least 2 nodes before saving.</p>
           )}
 
-          <div className="flex justify-end gap-3 pt-4" style={{ borderTop: `1px solid ${BORDER}` }}>
+          <div className="flex justify-end gap-3 pt-4 border-t border-edge">
             <button type="button" onClick={() => setIsPlannerOpen(false)} className="btn btn-outline">Cancel</button>
             <button type="submit" disabled={planner.nodes.length < 2} className="btn btn-primary">
               <Check className="w-4 h-4" /> {planner.id ? 'Update Attack Path' : 'Save Attack Path'}
@@ -479,3 +481,5 @@ export const AttackPaths: React.FC = () => {
     </div>
   );
 };
+
+export default AttackPaths;

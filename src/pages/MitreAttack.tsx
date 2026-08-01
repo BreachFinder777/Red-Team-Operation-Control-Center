@@ -3,12 +3,7 @@ import { MITRE_TACTICS, MITRE_TECHNIQUES } from '../data/mitreAttack';
 import { useApp } from '../store/AppContext';
 import { useSessionState } from '../hooks/useSessionState';
 import { Grid, ExternalLink } from 'lucide-react';
-
-const HTB = '#7dd33b';
-const RED = '#f47070';
-const BORDER = '#1f2937';
-const DARK_BG = '#0a0e14';
-const PANEL_BG2 = '#11161f';
+import { colors, sev } from '../theme';
 
 export const MitreAttack: React.FC = () => {
   const { activeFindings } = useApp();
@@ -21,23 +16,21 @@ export const MitreAttack: React.FC = () => {
   const tacticTechniques = MITRE_TECHNIQUES.filter((t) => t.tacticIds.includes(currentTactic.id));
 
   return (
-    <div className="space-y-6">
-      {/* Header Bar */}
-      <div className="flex items-center justify-between glass-panel p-5">
-        <div>
-          <h1 className="text-xl font-bold font-mono text-slate-100 flex items-center gap-2">
-            <Grid className="w-5 h-5" style={{ color: HTB }} />
-            MITRE ATT&CK Matrix Framework Mapping
-          </h1>
-          <p className="text-xs text-slate-400">
-            Interactive Enterprise ATT&CK matrix visualization across 14 tactical phases.
-          </p>
-        </div>
+    <div className="space-y-8">
+      {/* Structural page header — not a card */}
+      <div className="pb-6 border-b border-edge">
+        <h1 className="text-2xl font-semibold flex items-center gap-2" style={{ color: colors.paper }}>
+          <Grid className="w-5 h-5" style={{ color: colors.signal }} />
+          MITRE ATT&CK Matrix Framework Mapping
+        </h1>
+        <p className="text-sm text-mute mt-1">
+          Interactive Enterprise ATT&CK matrix visualization across 14 tactical phases.
+        </p>
       </div>
 
-      {/* Tactic Tabs Navigation Bar */}
-      <div className="glass-panel p-2 overflow-x-auto">
-        <div className="flex items-center gap-1 min-w-max">
+      {/* Structural tab bar — part of layout, bottom border marks active */}
+      <div className="border-b border-edge overflow-x-auto">
+        <div className="flex items-stretch min-w-max">
           {MITRE_TACTICS.map((tactic) => {
             const isSelected = tactic.id === selectedTacticId;
             const techniqueCount = MITRE_TECHNIQUES.filter((t) => t.tacticIds.includes(tactic.id)).length;
@@ -46,52 +39,29 @@ export const MitreAttack: React.FC = () => {
               <button
                 key={tactic.id}
                 onClick={() => setSelectedTacticId(tactic.id)}
-                className={`px-3 py-2 rounded-lg text-xs font-mono transition-all flex items-center gap-2 ${
+                aria-selected={isSelected}
+                className={`px-4 h-10 text-xs font-mono flex items-center gap-2 border-b-2 -mb-px transition-colors duration-100 ${
                   isSelected
-                    ? 'font-bold'
-                    : 'text-slate-400'
+                    ? 'border-signal text-paper font-semibold bg-raised'
+                    : 'border-transparent text-mute hover:text-paper hover:bg-raised'
                 }`}
-                style={
-                  isSelected
-                    ? {
-                        background: 'rgba(125,211,59,0.12)',
-                        color: HTB,
-                        border: `1px solid rgba(125,211,59,0.35)`,
-                      }
-                    : {}
-                }
               >
                 <span>{tactic.name}</span>
-                <span
-                  className="px-1.5 py-0.5 rounded text-[10px]"
-                  style={{
-                    background: isSelected ? 'rgba(125,211,59,0.08)' : DARK_BG,
-                    color: isSelected ? HTB : '#4a5568',
-                  }}
-                >
-                  {techniqueCount}
-                </span>
+                <span className="px-1.5 text-[10px] border border-edge text-mute">{techniqueCount}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Selected Tactic Information Card */}
-      <div className="glass-panel p-5 space-y-4">
-        <div
-          className="flex items-center justify-between pb-3"
-          style={{ borderBottom: `1px solid ${BORDER}` }}
-        >
-          <div>
-            <h2 className="text-lg font-bold text-slate-100 font-mono">
-              {currentTactic.name}{' '}
-              <span className="text-xs" style={{ color: HTB }}>
-                ({currentTactic.id})
-              </span>
-            </h2>
-            <p className="text-xs text-slate-400 mt-1">{currentTactic.description}</p>
-          </div>
+      {/* Selected Tactic Information */}
+      <div className="space-y-6">
+        <div className="pb-4 border-b border-edge">
+          <h2 className="text-lg font-semibold font-mono" style={{ color: colors.paper }}>
+            {currentTactic.name}{' '}
+            <span className="text-xs text-mute">({currentTactic.id})</span>
+          </h2>
+          <p className="text-xs text-mute mt-1">{currentTactic.description}</p>
         </div>
 
         {/* Techniques Grid */}
@@ -102,39 +72,23 @@ export const MitreAttack: React.FC = () => {
             return (
               <div
                 key={tech.id}
-                className="p-4 rounded-xl border transition-all"
-                style={
-                  isExecutedInEngagement
-                    ? {
-                        background: 'rgba(244,112,112,0.06)',
-                        border: '1px solid rgba(244,112,112,0.4)',
-                      }
-                    : {
-                        background: DARK_BG,
-                        border: `1px solid ${BORDER}`,
-                      }
-                }
+                className="px-4 py-4 border bg-panel transition-colors"
+                style={{
+                  borderColor: isExecutedInEngagement ? sev.critical : colors.edge,
+                  background: isExecutedInEngagement ? 'rgba(224,74,58,0.06)' : undefined,
+                }}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono font-bold text-xs" style={{ color: HTB }}>
+                  <span className="font-mono font-semibold text-xs" style={{ color: colors.signal }}>
                     {tech.id}
                   </span>
                   {isExecutedInEngagement && (
-                    <span
-                      className="badge text-[9px] px-2 py-0.5 rounded-full font-bold uppercase"
-                      style={{
-                        background: 'rgba(244,112,112,0.12)',
-                        color: RED,
-                        border: `1px solid rgba(244,112,112,0.4)`,
-                      }}
-                    >
-                      USED IN OPS
-                    </span>
+                    <span className="badge badge-critical text-[9px]">Used in ops</span>
                   )}
                 </div>
 
-                <h4 className="font-semibold text-slate-200 text-xs mb-1">{tech.name}</h4>
-                <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed mb-3">
+                <h4 className="font-medium text-xs mb-1" style={{ color: colors.paper }}>{tech.name}</h4>
+                <p className="text-[11px] text-mute line-clamp-2 leading-relaxed mb-4">
                   {tech.description}
                 </p>
 
@@ -142,8 +96,7 @@ export const MitreAttack: React.FC = () => {
                   href={tech.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-500 transition-colors hover:text-lime-400"
-                  style={{ '--hover-color': HTB } as React.CSSProperties}
+                  className="inline-flex items-center gap-1 text-[10px] font-mono text-mute hover:text-paper border-b border-transparent hover:border-signal transition-colors"
                 >
                   View ATT&CK Spec <ExternalLink className="w-3 h-3" />
                 </a>

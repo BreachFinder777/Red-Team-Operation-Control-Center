@@ -1,5 +1,6 @@
 import React from 'react';
 import { Terminal as TerminalIcon, Copy, Check } from 'lucide-react';
+import { colors } from '../theme';
 
 interface TerminalProps {
   title?: string;
@@ -23,33 +24,24 @@ export const Terminal: React.FC<TerminalProps> = ({
   };
 
   return (
-    <div
-      className="rounded-xl overflow-hidden font-mono text-xs shadow-2xl"
-      style={{ border: '1px solid #1f2937', background: '#0a0e14' }}
-    >
+    <div className="overflow-hidden font-mono text-xs border border-edge">
       {/* Terminal Header */}
       <div
-        className="px-4 py-2.5 flex items-center justify-between"
-        style={{ background: '#11161f', borderBottom: '1px solid #1f2937' }}
+        className="px-4 h-10 flex items-center justify-between border-b border-edge"
+        style={{ background: colors.panel }}
       >
-        <div className="flex items-center gap-2">
-          <div className="flex gap-1.5">
-            <div className="w-3 h-3 rounded-full bg-cyber-red/80"></div>
-            <div className="w-3 h-3 rounded-full bg-cyber-amber/80"></div>
-            <div className="w-3 h-3 rounded-full" style={{ background: '#7dd33b' }}></div>
-          </div>
-          <span className="text-slate-400 font-sans font-medium text-xs ml-2 flex items-center gap-1.5">
-            <TerminalIcon className="w-3.5 h-3.5" style={{ color: '#7dd33b' }} />
-            {title}
-          </span>
-        </div>
+        <span className="flex items-center gap-2 text-[11px] font-medium" style={{ color: colors.paper }}>
+          <TerminalIcon className="w-3.5 h-3.5" style={{ color: colors.signal }} />
+          {title}
+        </span>
 
         <button
           onClick={handleCopy}
-          className="text-slate-400 hover:text-slate-200 transition-colors flex items-center gap-1 text-xs"
+          disabled={!output}
+          className="btn btn-ghost !h-7 !px-2 text-[11px] font-mono"
         >
           {copied ? (
-            <Check className="w-3.5 h-3.5" style={{ color: '#7dd33b' }} />
+            <Check className="w-3.5 h-3.5" style={{ color: colors.signal }} />
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )}
@@ -58,24 +50,21 @@ export const Terminal: React.FC<TerminalProps> = ({
       </div>
 
       {/* Terminal Content */}
-      <div className="p-4 max-h-96 overflow-y-auto space-y-2 text-slate-300 leading-relaxed select-text">
+      <div className="p-4 max-h-96 overflow-y-auto space-y-2 leading-relaxed select-text" style={{ background: colors.ink, color: colors.paper }}>
         {command && (
-          <div
-            className="flex items-center gap-2 pb-2"
-            style={{ color: '#7dd33b', borderBottom: '1px solid #1f2937' }}
-          >
-            <span className="text-slate-500">$</span>
-            <span>{command}</span>
+          <div className="flex items-center gap-2 pb-2 border-b border-edge">
+            <span className="text-mute">$</span>
+            <span style={{ color: colors.signal }}>{command}</span>
           </div>
         )}
 
         {loading ? (
-          <div className="flex items-center gap-3 py-4" style={{ color: '#7dd33b' }}>
-            <span className="animate-spin text-lg">⚙</span>
-            <span>Executing tool against target...</span>
+          <div className="flex items-center gap-3 py-4" style={{ color: colors.signal }}>
+            <span className="spinner" />
+            <span>Executing tool against target…</span>
           </div>
         ) : (
-          <pre className="whitespace-pre-wrap font-mono">{output || 'No console output.'}</pre>
+          <pre className="whitespace-pre-wrap font-mono" style={{ color: colors.paper }}>{output || 'No console output.'}</pre>
         )}
       </div>
     </div>

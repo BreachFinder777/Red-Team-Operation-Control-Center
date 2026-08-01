@@ -2,18 +2,15 @@ import React, { useState } from 'react';
 import { useApp } from '../store/AppContext';
 import { useSessionState } from '../hooks/useSessionState';
 import { FileText, Download, Printer, CheckCircle, GitMerge } from 'lucide-react';
-
-const HTB = '#7dd33b';
-const RED = '#f47070';
-const AMBER = '#f0a65a';
-const BLUE = '#5da7ff';
-const PURPLE = '#a78bfa';
-const BORDER = '#1f2937';
-const PANEL_BG = '#161d29';
-const DARK_BG = '#0a0e14';
-const PANEL_BG2 = '#11161f';
+import { colors, sev, rating } from '../theme';
 
 type ReportType = 'executive' | 'technical' | 'full';
+
+const REPORT_TYPES: { type: ReportType; label: string }[] = [
+  { type: 'executive', label: 'Executive Summary' },
+  { type: 'technical', label: 'Technical Report' },
+  { type: 'full', label: 'Full Engagement Report' },
+];
 
 function esc(value: unknown): string {
   return String(value ?? '')
@@ -24,13 +21,7 @@ function esc(value: unknown): string {
 }
 
 function ratingColor(severity: string): string {
-  switch (severity) {
-    case 'critical': return RED;
-    case 'high': return AMBER;
-    case 'medium': return BLUE;
-    case 'low': return HTB;
-    default: return '#64748b';
-  }
+  return rating[severity as keyof typeof rating] || colors.mute;
 }
 
 export const Reports: React.FC = () => {
@@ -38,7 +29,7 @@ export const Reports: React.FC = () => {
   const [reportType, setReportType] = useSessionState<ReportType>('reports.reportType', 'full');
   const [lastGenerated, setLastGenerated] = useState<string | null>(null);
 
-  const sevCount = (sev: string) => activeFindings.filter((f) => f.severity === sev).length;
+  const sevCount = (sevName: string) => activeFindings.filter((f) => f.severity === sevName).length;
   const targetFor = (id: string) => activeTargets.find((t) => t.id === id);
   const openPorts = activeTargets.reduce((a, t) => a + t.ports.filter((p) => p.state === 'open').length, 0);
 
@@ -179,14 +170,14 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
       <span class="scope-pill ${s.inScope ? 'in' : 'out'}">${s.inScope ? 'IN' : 'OUT'} · ${esc(s.type)}: ${esc(s.value)}</span>`).join('');
 
     const metrics = [
-      ['Scoped Targets', String(activeTargets.length), HTB],
-      ['Open Ports', String(openPorts), HTB],
-      ['Total Findings', String(activeFindings.length), HTB],
-      ['Critical', String(sevCount('critical')), RED],
-      ['High', String(sevCount('high')), AMBER],
-      ['Medium', String(sevCount('medium')), BLUE],
-      ['Low', String(sevCount('low')), HTB],
-      ['Attack Paths', String(activeAttackPaths.length), PURPLE],
+      ['Scoped Targets', String(activeTargets.length), colors.signal],
+      ['Open Ports', String(openPorts), colors.signal],
+      ['Total Findings', String(activeFindings.length), colors.signal],
+      ['Critical', String(sevCount('critical')), sev.critical],
+      ['High', String(sevCount('high')), sev.high],
+      ['Medium', String(sevCount('medium')), sev.medium],
+      ['Low', String(sevCount('low')), sev.low],
+      ['Attack Paths', String(activeAttackPaths.length), colors.mute],
     ].map(([label, value, color]) => `
       <div class="metric">
         <div class="metric-value" style="color:${color}">${value}</div>
@@ -259,88 +250,92 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
 <title>${esc(eng.name)} — Red Team Assessment Report</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #0a0e14;
-    --panel: #161d29;
-    --panel2: #11161f;
-    --border: #1f2937;
-    --text: #e6edf3;
-    --muted: #8b98a9;
-    --accent: #7dd33b;
-    --red: #f47070;
-    --amber: #f0a65a;
-    --blue: #5da7ff;
-    --purple: #a78bfa;
+    --ink: #101214;
+    --panel: #16181b;
+    --panel2: #1d2126;
+    --raised: #1d2126;
+    --border: #2b2f34;
+    --edge: #2b2f34;
+    --text: #e6e4df;
+    --paper: #e6e4df;
+    --muted: #8b8a85;
+    --faint: #55524d;
+    --accent: #e6b800;
+    --signal: #e6b800;
+    --red: #e04a3a;
+    --amber: #e0832d;
+    --yellow: #c9a227;
+    --green: #4d8f6a;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background: var(--bg);
+    background: var(--ink);
     color: var(--text);
-    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
     font-size: 13px;
     line-height: 1.6;
   }
   .page { max-width: 900px; margin: 0 auto; padding: 40px 24px 60px; }
   .cover {
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: linear-gradient(180deg, #10182a 0%, var(--bg) 100%);
+    border: 1px solid var(--edge);
+    border-radius: 4px;
+    background: var(--panel);
     padding: 48px 40px;
     margin-bottom: 32px;
     text-align: center;
   }
   .cover .eyebrow { color: var(--accent); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.25em; font-weight: 700; margin-bottom: 16px; }
-  .cover h1 { color: #fff; font-size: 30px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.02em; }
-  .cover .line { height: 3px; width: 80px; background: var(--accent); margin: 20px auto; border: none; border-radius: 2px; }
+  .cover h1 { color: var(--paper); font-size: 30px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.02em; }
+  .cover .line { height: 1px; width: 80px; background: var(--accent); margin: 20px auto; border: none; }
   .cover .meta { color: var(--muted); font-size: 12px; margin: 4px 0; }
   .cover .meta b { color: var(--text); font-weight: 600; }
-  section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
-  h2 { color: var(--accent); font-family: ui-monospace, monospace; font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-  h2.purple { color: var(--purple); }
+  section { background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; padding: 24px; margin-bottom: 24px; }
+  h2 { color: var(--accent); font-family: ui-monospace, monospace; font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--edge); }
   p { margin: 6px 0; }
   .muted { color: var(--muted); }
   .mono, code { font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; }
   .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
-  .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 12px 8px; }
+  .metric { background: var(--ink); border: 1px solid var(--edge); border-radius: 4px; text-align: center; padding: 12px 8px; }
   .metric-value { font-size: 22px; font-weight: 700; font-family: ui-monospace, monospace; }
   .metric-label { color: var(--muted); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
-  .scope-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-family: ui-monospace, monospace; margin: 2px 4px 2px 0; }
-  .scope-pill.in { background: rgba(125,211,59,0.08); color: var(--accent); border: 1px solid rgba(125,211,59,0.3); }
-  .scope-pill.out { background: rgba(244,112,112,0.08); color: var(--red); border: 1px solid rgba(244,112,112,0.3); }
-  .finding { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .scope-pill { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-family: ui-monospace, monospace; margin: 2px 4px 2px 0; }
+  .scope-pill.in { background: rgba(230,184,0,0.08); color: var(--accent); border: 1px solid rgba(230,184,0,0.3); }
+  .scope-pill.out { background: rgba(224,74,58,0.08); color: var(--red); border: 1px solid rgba(224,74,58,0.3); }
+  .finding { background: var(--raised); border: 1px solid var(--edge); border-radius: 4px; padding: 16px; margin-bottom: 14px; }
   .finding-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-  .finding-title { font-weight: 700; color: #fff; font-size: 13px; }
+  .finding-title { font-weight: 700; color: var(--paper); font-size: 13px; }
   .finding-score { font-family: ui-monospace, monospace; font-weight: 700; font-size: 12px; }
   .vec { font-size: 11px; color: var(--muted); }
-  .vec code { color: var(--accent); background: var(--bg); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); }
+  .vec code { color: var(--accent); background: var(--ink); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--edge); }
   .meta { font-size: 11px; color: var(--muted); margin: 4px 0 8px; }
   .cve { color: var(--accent); }
-  .mitre { color: var(--purple); }
+  .mitre { color: var(--green); }
   .desc { font-size: 12px; margin: 6px 0; }
   .rem { color: var(--accent); font-size: 12px; margin-top: 8px; }
   .evidence-list { margin-top: 10px; font-size: 11px; }
-  .tag { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; margin: 2px 4px 2px 0; font-family: ui-monospace, monospace; font-size: 10px; color: var(--muted); }
-  .path { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-  .path-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: #fff; }
-  .risk { padding: 2px 8px; border-radius: 999px; font-size: 9px; text-transform: uppercase; font-weight: 700; font-family: ui-monospace, monospace; }
-  .risk.critical { background: rgba(244,112,112,0.12); color: var(--red); border: 1px solid rgba(244,112,112,0.4); }
-  .risk.high { background: rgba(240,166,90,0.12); color: var(--amber); border: 1px solid rgba(240,166,90,0.4); }
-  .risk.medium { background: rgba(93,167,255,0.12); color: var(--blue); border: 1px solid rgba(93,167,255,0.4); }
-  .risk.low { background: rgba(125,211,59,0.12); color: var(--accent); border: 1px solid rgba(125,211,59,0.4); }
+  .tag { display: inline-block; background: var(--ink); border: 1px solid var(--edge); border-radius: 4px; padding: 2px 8px; margin: 2px 4px 2px 0; font-family: ui-monospace, monospace; font-size: 10px; color: var(--muted); }
+  .path { background: var(--raised); border: 1px solid var(--edge); border-radius: 4px; padding: 16px; margin-bottom: 14px; }
+  .path-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: var(--paper); }
+  .risk { padding: 2px 8px; border-radius: 4px; font-size: 9px; text-transform: uppercase; font-weight: 700; font-family: ui-monospace, monospace; }
+  .risk.critical { background: rgba(224,74,58,0.12); color: var(--red); border: 1px solid rgba(224,74,58,0.4); }
+  .risk.high { background: rgba(224,131,45,0.12); color: var(--amber); border: 1px solid rgba(224,131,45,0.4); }
+  .risk.medium { background: rgba(201,162,39,0.12); color: var(--yellow); border: 1px solid rgba(201,162,39,0.4); }
+  .risk.low { background: rgba(77,143,106,0.12); color: var(--green); border: 1px solid rgba(77,143,106,0.4); }
   .chain { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .chain-node { background: var(--bg); border: 1px solid var(--border); color: var(--accent); padding: 4px 10px; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 11px; }
-  .chain-node.objective { color: var(--red); border-color: rgba(244,112,112,0.4); }
+  .chain-node { background: var(--ink); border: 1px solid var(--edge); color: var(--accent); padding: 4px 10px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 11px; }
+  .chain-node.objective { color: var(--red); border-color: rgba(224,74,58,0.4); }
   .chain-arrow { color: var(--muted); }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { text-align: left; color: var(--muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; padding: 10px; background: var(--panel2); border-bottom: 1px solid var(--border); }
-  td { padding: 10px; border-top: 1px solid var(--border); }
+  th { text-align: left; color: var(--muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; padding: 10px; background: var(--raised); border-bottom: 1px solid var(--edge); }
+  td { padding: 10px; border-top: 1px solid var(--edge); }
   ul { padding-left: 20px; }
   li { margin: 6px 0; }
   .status { padding: 1px 6px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; }
-  .status.success { color: var(--accent); }
+  .status.success { color: var(--green); }
   .status.error { color: var(--red); }
   .status.timeout { color: var(--amber); }
   .footer { text-align: center; color: var(--muted); font-size: 11px; padding: 16px 0 8px; }
@@ -383,7 +378,7 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
 
   ${showPaths ? `
   <section>
-    <h2 class="purple">3. Attack Paths &amp; Kill Chains</h2>
+    <h2>3. Attack Paths &amp; Kill Chains</h2>
     ${pathsHtml}
   </section>` : ''}
 
@@ -426,21 +421,21 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
   const handlePrint = () => window.print();
 
   return (
-    <div className="space-y-6">
-      {/* Header Bar */}
-      <div className="flex items-center justify-between glass-panel p-5">
+    <div className="space-y-8">
+      {/* Structural page header — not a card */}
+      <div className="flex items-end justify-between gap-4 pb-6 border-b border-edge">
         <div>
-          <h1 className="text-xl font-bold font-mono text-slate-100 flex items-center gap-2">
-            <FileText className="w-5 h-5" style={{ color: HTB }} />
+          <h1 className="text-2xl font-semibold flex items-center gap-2" style={{ color: colors.paper }}>
+            <FileText className="w-5 h-5" style={{ color: colors.signal }} />
             Executive & Technical Report Generator
           </h1>
-          <p className="text-xs text-slate-400">
-            Export dark-mode HTML and Markdown deliverables with CVSS, MITRE, and attack-path details.
+          <p className="text-sm text-mute mt-1">
+            Export HTML and Markdown deliverables with CVSS, MITRE, and attack-path details.
           </p>
         </div>
         <div className="flex items-center gap-3">
           {lastGenerated && (
-            <span className="flex items-center gap-1 text-[10px] font-mono" style={{ color: HTB }}>
+            <span className="flex items-center gap-1 text-[10px] font-mono" style={{ color: colors.signal }}>
               <CheckCircle className="w-3.5 h-3.5" /> Generated {lastGenerated}
             </span>
           )}
@@ -457,74 +452,74 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
       </div>
 
       {/* Template Selector */}
-      <div className="glass-panel p-4 flex items-center gap-3">
-        <span className="text-xs font-mono text-slate-400 font-bold">TEMPLATE:</span>
-        {(['executive', 'technical', 'full'] as ReportType[]).map((type) => (
+      <div className="px-4 py-3 bg-panel border border-edge flex items-center gap-2">
+        <span className="text-[10px] font-mono uppercase tracking-widest text-mute mr-2">Template</span>
+        {REPORT_TYPES.map(({ type, label }) => (
           <button
             key={type}
             onClick={() => setReportType(type)}
-            className="px-3 py-1.5 rounded-lg text-xs font-mono transition-all"
+            className="px-3 py-1.5 text-[11px] font-mono transition-colors duration-100"
             style={reportType === type
-              ? { background: 'rgba(125,211,59,0.12)', color: HTB, border: `1px solid rgba(125,211,59,0.35)` }
-              : { color: '#64748b', border: '1px solid transparent' }}
+              ? { background: `${colors.signal}14`, color: colors.signal, border: `1px solid ${colors.signal}55` }
+              : { color: colors.mute, border: '1px solid transparent' }}
           >
-            {type === 'executive' ? 'Executive Summary' : type === 'technical' ? 'Technical Report' : 'Full Engagement Report'}
+            {label}
           </button>
         ))}
       </div>
 
       {/* Dark-mode Report Preview */}
-      <div className="glass-panel p-8 space-y-6" style={{ background: PANEL_BG, border: `1px solid ${BORDER}` }}>
+      <div className="px-8 py-8 space-y-6 bg-ink border border-edge">
         {/* Document Header */}
-        <div className="pb-6" style={{ borderBottom: `1px solid ${BORDER}` }}>
-          <span className="text-xs font-mono font-bold tracking-widest uppercase block mb-1" style={{ color: HTB }}>
-            CONFIDENTIAL // RED TEAM ASSESSMENT REPORT
+        <div className="pb-6 border-b border-edge">
+          <span className="text-[10px] font-mono font-semibold tracking-widest uppercase block mb-1" style={{ color: colors.signal }}>
+            Confidential // Red Team Assessment Report
           </span>
-          <h1 className="text-3xl font-bold font-mono text-slate-100">
+          <h1 className="text-3xl font-semibold font-mono" style={{ color: colors.paper }}>
             {activeEngagement?.name || 'Red Team Operation'}
           </h1>
-          <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs mt-2 font-mono" style={{ color: '#8b98a9' }}>
-            <div>ORGANIZATION: <span className="text-slate-200">{activeEngagement?.client}</span></div>
-            <div>PERIOD: <span className="text-slate-200">{activeEngagement?.startDate} → {activeEngagement?.endDate}</span></div>
-            <div>PHASE: <span className="text-slate-200">{activeEngagement?.phase.toUpperCase()}</span></div>
-            <div>STATUS: <span className="text-slate-200">{activeEngagement?.status.toUpperCase()}</span></div>
+          <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs mt-2 font-mono text-mute">
+            <div>ORGANIZATION: <span className="text-paper">{activeEngagement?.client}</span></div>
+            <div>PERIOD: <span className="text-paper">{activeEngagement?.startDate} → {activeEngagement?.endDate}</span></div>
+            <div>PHASE: <span className="text-paper">{activeEngagement?.phase.toUpperCase()}</span></div>
+            <div>STATUS: <span className="text-paper">{activeEngagement?.status.toUpperCase()}</span></div>
           </div>
         </div>
 
         {/* Executive Summary */}
         <div className="space-y-3">
-          <h2 className="text-lg font-bold font-mono pb-1" style={{ color: HTB, borderBottom: `1px solid ${BORDER}` }}>
+          <h2 className="text-lg font-semibold font-mono pb-1 border-b border-edge" style={{ color: colors.signal }}>
             1. Executive Summary
           </h2>
-          <p className="text-xs leading-relaxed" style={{ color: '#8b98a9' }}>
+          <p className="text-xs leading-relaxed text-mute">
             During the authorized engagement for {activeEngagement?.client}, Red Team operators evaluated perimeter defenses, target services, and attack paths to crown-jewel objectives. Findings were validated, scored using the CVSS 3.1 standard, and correlated against MITRE ATT&CK techniques.
           </p>
 
-          <div className="grid grid-cols-4 gap-4 p-4 rounded-xl text-center font-mono" style={{ background: DARK_BG, border: `1px solid ${BORDER}` }}>
+          <div className="grid grid-cols-4 gap-4 px-4 py-4 text-center font-mono bg-panel border border-edge">
             <div>
-              <div className="text-[10px]" style={{ color: '#8b98a9' }}>SCOPED TARGETS</div>
-              <div className="text-xl font-bold text-slate-100">{activeTargets.length}</div>
+              <div className="text-[10px] uppercase tracking-widest text-faint">Scoped Targets</div>
+              <div className="text-xl font-semibold" style={{ color: colors.paper }}>{activeTargets.length}</div>
             </div>
             <div>
-              <div className="text-[10px]" style={{ color: '#8b98a9' }}>TOTAL FINDINGS</div>
-              <div className="text-xl font-bold text-slate-100">{activeFindings.length}</div>
+              <div className="text-[10px] uppercase tracking-widest text-faint">Total Findings</div>
+              <div className="text-xl font-semibold" style={{ color: colors.paper }}>{activeFindings.length}</div>
             </div>
             <div>
-              <div className="text-[10px]" style={{ color: '#8b98a9' }}>CRITICAL</div>
-              <div className="text-xl font-bold" style={{ color: RED }}>{sevCount('critical')}</div>
+              <div className="text-[10px] uppercase tracking-widest text-faint">Critical</div>
+              <div className="text-xl font-semibold" style={{ color: sev.critical }}>{sevCount('critical')}</div>
             </div>
             <div>
-              <div className="text-[10px]" style={{ color: '#8b98a9' }}>HIGH</div>
-              <div className="text-xl font-bold" style={{ color: AMBER }}>{sevCount('high')}</div>
+              <div className="text-[10px] uppercase tracking-widest text-faint">High</div>
+              <div className="text-xl font-semibold" style={{ color: sev.high }}>{sevCount('high')}</div>
             </div>
           </div>
 
           {activeEngagement && (activeEngagement.scopeItems?.length > 0) && (
             <div className="text-xs space-y-1">
-              <span className="font-mono font-bold text-slate-300">ASSESSMENT SCOPE:</span>
+              <span className="font-mono font-semibold text-mute">Assessment Scope:</span>
               <div className="flex flex-wrap gap-1.5">
                 {activeEngagement.scopeItems.map((s) => (
-                  <span key={s.id} className="px-2 py-0.5 rounded font-mono text-[10px]" style={{ background: s.inScope ? 'rgba(125,211,59,0.08)' : 'rgba(244,112,112,0.08)', color: s.inScope ? HTB : RED, border: `1px solid ${s.inScope ? 'rgba(125,211,59,0.3)' : 'rgba(244,112,112,0.3)'}` }}>
+                  <span key={s.id} className="badge text-[10px]" style={{ color: s.inScope ? colors.signal : sev.critical, borderColor: s.inScope ? colors.signal : sev.critical, background: `${s.inScope ? colors.signal : sev.critical}14` }}>
                     {s.inScope ? 'IN' : 'OUT'} · {s.type}: {s.value}
                   </span>
                 ))}
@@ -536,32 +531,32 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
         {/* Detailed Findings */}
         {reportType !== 'executive' && (
           <div className="space-y-4 pt-4">
-            <h2 className="text-lg font-bold font-mono pb-1" style={{ color: HTB, borderBottom: `1px solid ${BORDER}` }}>
+            <h2 className="text-lg font-semibold font-mono pb-1 border-b border-edge" style={{ color: colors.signal }}>
               2. Detailed Technical Findings & Remediation
             </h2>
 
             {activeFindings.length === 0 ? (
-              <p className="text-xs" style={{ color: '#4a5568' }}>No findings logged in active engagement.</p>
+              <p className="text-xs text-faint">No findings logged in active engagement.</p>
             ) : (
               activeFindings.map((finding, idx) => {
                 const target = targetFor(finding.targetId);
                 return (
-                  <div key={finding.id} className="p-4 rounded-xl space-y-2 text-xs" style={{ background: PANEL_BG2, border: `1px solid ${BORDER}` }}>
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-200">2.{idx + 1} {finding.title}</span>
-                      <span className="font-mono font-bold" style={{ color: ratingColor(finding.severity) }}>CVSS {finding.cvssScore.toFixed(1)} · {finding.severity.toUpperCase()}</span>
+                  <div key={finding.id} className="px-4 py-4 space-y-2 text-xs bg-panel border border-edge">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-semibold" style={{ color: colors.paper }}>2.{idx + 1} {finding.title}</span>
+                      <span className="font-mono font-semibold" style={{ color: ratingColor(finding.severity) }}>CVSS {finding.cvssScore.toFixed(1)} · {finding.severity.toUpperCase()}</span>
                     </div>
-                    {finding.cvssVector && <div className="font-mono text-[10px]" style={{ color: '#4a5568' }}>Vector: {finding.cvssVector.vectorString}</div>}
-                    <div className="font-mono text-[10px]" style={{ color: '#64748b' }}>
+                    {finding.cvssVector && <div className="font-mono text-[10px] text-faint">Vector: {finding.cvssVector.vectorString}</div>}
+                    <div className="font-mono text-[10px] text-mute">
                       Affected: {finding.affectedAsset || target?.hostname || target?.ip || 'N/A'} | CVE: {finding.cveIds.join(', ') || 'None'} | MITRE: {finding.mitretechniqueIds.join(', ') || 'N/A'}
                     </div>
-                    <p style={{ color: '#8b98a9' }}>{finding.description}</p>
-                    {finding.technicalDetails && <p style={{ color: '#8b98a9' }}><span className="font-bold">Technical Details:</span> {finding.technicalDetails}</p>}
-                    {finding.impact && <p style={{ color: '#8b98a9' }}><span className="font-bold">Impact:</span> {finding.impact}</p>}
-                    {finding.stepsToReproduce && <p style={{ color: '#8b98a9' }}><span className="font-bold">Reproduction:</span> {finding.stepsToReproduce}</p>}
-                    <div className="font-mono pt-1" style={{ color: HTB }}>Remediation: {finding.remediation}</div>
+                    <p className="text-mute">{finding.description}</p>
+                    {finding.technicalDetails && <p className="text-mute"><span className="font-semibold text-paper">Technical Details:</span> {finding.technicalDetails}</p>}
+                    {finding.impact && <p className="text-mute"><span className="font-semibold text-paper">Impact:</span> {finding.impact}</p>}
+                    {finding.stepsToReproduce && <p className="text-mute"><span className="font-semibold text-paper">Reproduction:</span> {finding.stepsToReproduce}</p>}
+                    <div className="font-mono pt-1" style={{ color: colors.signal }}>Remediation: {finding.remediation}</div>
                     {finding.evidence.length > 0 && (
-                      <div className="font-mono text-[10px] text-slate-500">
+                      <div className="font-mono text-[10px] text-faint">
                         Evidence: {finding.evidence.map((ev) => `${ev.type} (${ev.title})`).join(', ')}
                       </div>
                     )}
@@ -575,22 +570,22 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
         {/* Attack Paths */}
         {reportType !== 'executive' && activeAttackPaths.length > 0 && (
           <div className="space-y-4 pt-4">
-            <h2 className="text-lg font-bold font-mono pb-1" style={{ color: PURPLE, borderBottom: `1px solid ${BORDER}` }}>
+            <h2 className="text-lg font-semibold font-mono pb-1 border-b border-edge" style={{ color: colors.signal }}>
               3. Attack Paths & Kill Chains
             </h2>
             {activeAttackPaths.map((p, i) => (
-              <div key={p.id} className="p-4 rounded-xl" style={{ background: PANEL_BG2, border: `1px solid ${BORDER}` }}>
+              <div key={p.id} className="px-4 py-4 bg-panel border border-edge">
                 <div className="flex items-center gap-2 mb-1">
-                  <GitMerge className="w-4 h-4" style={{ color: PURPLE }} />
-                  <span className="font-bold text-sm text-slate-200">3.{i + 1} {p.name}</span>
-                  <span className="badge badge-critical font-mono text-[9px]">{p.riskLevel}</span>
+                  <GitMerge className="w-4 h-4" style={{ color: colors.signal }} />
+                  <span className="font-semibold text-sm" style={{ color: colors.paper }}>3.{i + 1} {p.name}</span>
+                  <span className="badge text-[9px] font-mono" style={{ color: rating[p.riskLevel], borderColor: rating[p.riskLevel], background: `${rating[p.riskLevel]}14` }}>{p.riskLevel}</span>
                 </div>
-                <p className="text-xs" style={{ color: '#8b98a9' }}>{p.description}</p>
+                <p className="text-xs text-mute">{p.description}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-2 font-mono text-[11px]">
                   {p.nodes.map((n, idx) => (
                     <React.Fragment key={n.id}>
-                      <span className="px-2 py-1 rounded" style={{ background: DARK_BG, border: `1px solid ${BORDER}`, color: n.type === 'objective' ? RED : HTB }}>{n.label}</span>
-                      {idx < p.nodes.length - 1 && <span className="text-slate-500">→</span>}
+                      <span className="px-2 py-1 bg-ink border border-edge" style={{ color: n.type === 'objective' ? sev.critical : colors.signal }}>{n.label}</span>
+                      {idx < p.nodes.length - 1 && <span className="text-faint">→</span>}
                     </React.Fragment>
                   ))}
                 </div>
@@ -602,22 +597,22 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
         {/* MITRE Coverage */}
         {reportType === 'full' && activeFindings.length > 0 && (
           <div className="space-y-4 pt-4">
-            <h2 className="text-lg font-bold font-mono pb-1" style={{ color: HTB, borderBottom: `1px solid ${BORDER}` }}>
+            <h2 className="text-lg font-semibold font-mono pb-1 border-b border-edge" style={{ color: colors.signal }}>
               4. MITRE ATT&CK Technique Coverage
             </h2>
-            <div className="text-xs" style={{ background: DARK_BG, border: `1px solid ${BORDER}`, borderRadius: '12px', overflow: 'hidden' }}>
+            <div className="text-xs bg-panel border border-edge overflow-hidden">
               <table className="w-full">
                 <thead>
-                  <tr style={{ background: '#11161f', color: '#64748b', textTransform: 'uppercase', fontSize: '10px', fontFamily: 'monospace' }}>
+                  <tr className="text-mute uppercase text-[10px] font-mono" style={{ background: colors.raised }}>
                     <th className="p-3 text-left">Technique</th>
                     <th className="p-3 text-left">Associated Findings</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[...new Set(activeFindings.flatMap((f) => f.mitretechniqueIds))].map((t) => (
-                    <tr key={t} style={{ borderTop: `1px solid ${BORDER}` }}>
-                      <td className="p-3 font-mono" style={{ color: PURPLE }}>{t}</td>
-                      <td className="p-3" style={{ color: '#8b98a9' }}>
+                    <tr key={t} className="border-t border-edge">
+                      <td className="p-3 font-mono" style={{ color: sev.info }}>{t}</td>
+                      <td className="p-3 text-mute">
                         {activeFindings.filter((f) => f.mitretechniqueIds.includes(t)).map((f) => f.title).join('; ') || '—'}
                       </td>
                     </tr>
@@ -631,10 +626,10 @@ ${activeToolResults.slice(0, 20).map((r) => `- [${r.status.toUpperCase()}] ${r.t
         {/* Methodology */}
         {reportType !== 'executive' && (
           <div className="space-y-3 pt-4">
-            <h2 className="text-lg font-bold font-mono pb-1" style={{ color: HTB, borderBottom: `1px solid ${BORDER}` }}>
+            <h2 className="text-lg font-semibold font-mono pb-1 border-b border-edge" style={{ color: colors.signal }}>
               5. Methodology & Tooling
             </h2>
-            <p className="text-xs leading-relaxed" style={{ color: '#8b98a9' }}>
+            <p className="text-xs leading-relaxed text-mute">
               Reconnaissance and vulnerability scanning were executed with real security tooling (Nmap, Nikto, Gobuster, Subfinder, SQLMap, Hydra). Findings were triaged, scored with CVSS 3.1, and mapped to MITRE ATT&CK techniques. All activity was conducted within the documented scope and rules of engagement.
             </p>
           </div>

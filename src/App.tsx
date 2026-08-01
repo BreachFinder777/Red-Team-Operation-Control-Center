@@ -17,10 +17,10 @@ export const App: React.FC = () => {
   return (
     <AppProvider>
       <BrowserRouter>
-        <div className="flex h-screen overflow-hidden bg-dark-900 text-slate-100 font-sans">
+        <div className="flex h-screen overflow-hidden bg-ink text-paper font-sans">
           <Sidebar />
           <main className="flex-1 overflow-y-auto">
-            <div className="max-w-7xl mx-auto px-6 py-6">
+            <div className="max-w-7xl mx-auto px-8 py-8">
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/engagements" element={<Engagements />} />

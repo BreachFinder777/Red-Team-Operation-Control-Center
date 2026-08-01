@@ -2,23 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Target, Radar, ShieldAlert,
-  GitMerge, Flame, FileText, Grid, Wrench, Shield,
-  Activity, ChevronRight, Terminal as TerminalIcon,
+  GitMerge, Flame, FileText, Grid, Wrench, Terminal as TerminalIcon, Activity,
 } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { checkBackendHealth } from '../services/api';
+import { colors, sev } from '../theme';
 
 const navItems = [
-  { path: '/',              label: 'Dashboard',         icon: LayoutDashboard, color: 'text-htb-green' },
-  { path: '/engagements',   label: 'Engagements',       icon: Target,          color: 'text-cyber-amber' },
-  { path: '/recon',         label: 'Reconnaissance',    icon: Radar,           color: 'text-htb-green' },
-  { path: '/vulnerabilities', label: 'Vulnerabilities', icon: ShieldAlert,     color: 'text-cyber-red' },
-  { path: '/attack-paths',  label: 'Attack Paths',      icon: GitMerge,        color: 'text-cyber-purple' },
-  { path: '/simulation',    label: 'Simulation',        icon: Flame,           color: 'text-cyber-amber' },
-  { path: '/findings',      label: 'Findings',          icon: FileText,        color: 'text-cyber-blue' },
-  { path: '/mitre',         label: 'MITRE ATT&CK',      icon: Grid,            color: 'text-htb-green' },
-  { path: '/reports',       label: 'Reports',           icon: Activity,        color: 'text-cyber-amber' },
-  { path: '/tools',         label: 'Tool Manager',      icon: Wrench,          color: 'text-htb-green' },
+  { path: '/',              label: 'Dashboard',         icon: LayoutDashboard },
+  { path: '/engagements',   label: 'Engagements',       icon: Target },
+  { path: '/recon',         label: 'Reconnaissance',    icon: Radar },
+  { path: '/vulnerabilities', label: 'Vulnerabilities', icon: ShieldAlert },
+  { path: '/attack-paths',  label: 'Attack Paths',      icon: GitMerge },
+  { path: '/simulation',    label: 'Simulation',        icon: Flame },
+  { path: '/findings',      label: 'Findings',          icon: FileText },
+  { path: '/mitre',         label: 'MITRE ATT&CK',      icon: Grid },
+  { path: '/reports',       label: 'Reports',           icon: Activity },
+  { path: '/tools',         label: 'Tool Manager',      icon: Wrench },
 ];
 
 export const Sidebar: React.FC = () => {
@@ -34,37 +34,17 @@ export const Sidebar: React.FC = () => {
   }, []);
 
   return (
-    <aside
-      className="w-60 flex-shrink-0 flex flex-col h-screen overflow-hidden"
-      style={{
-        background: 'rgba(13, 17, 23, 0.98)',
-        borderRight: '1px solid rgba(255,255,255,0.06)',
-        boxShadow: '2px 0 12px rgba(0,0,0,0.5)',
-      }}
-    >
+    <aside className="w-60 flex-shrink-0 flex flex-col h-screen overflow-hidden bg-ink border-r border-edge">
       {/* ── Brand ─────────────────────────────── */}
-      <div
-        className="px-5 py-4 flex items-center gap-3"
-        style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
-      >
-        {/* HTB-style cube icon */}
-        <div
-          className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
-          style={{
-            background: 'linear-gradient(135deg, #161d29 0%, #11161f 100%)',
-            border: '1px solid rgba(125,211,59,0.35)',
-          }}
-        >
-          <TerminalIcon className="w-4.5 h-4.5" style={{ color: '#7dd33b', width: 18, height: 18 }} />
+      <div className="px-6 py-6 flex items-center gap-3 border-b border-edge">
+        <div className="w-8 h-8 flex items-center justify-center border border-signal">
+          <TerminalIcon className="w-4 h-4" style={{ color: colors.signal }} />
         </div>
         <div>
-          <span
-            className="block font-bold text-base tracking-widest font-mono leading-none"
-            style={{ color: '#7dd33b' }}
-          >
+          <span className="block font-mono font-semibold text-sm tracking-widest leading-none" style={{ color: colors.paper }}>
             REDOPS
           </span>
-          <span className="block text-[10px] text-slate-500 mt-0.5 tracking-wider font-mono">
+          <span className="block text-[10px] text-mute mt-1 tracking-wider font-mono">
             red team platform
           </span>
         </div>
@@ -72,22 +52,14 @@ export const Sidebar: React.FC = () => {
 
       {/* ── Active Engagement Banner ───────────── */}
       {activeEngagement && (
-        <div
-          className="mx-3 mt-3 px-3 py-2.5 rounded-lg"
-          style={{
-            background: 'rgba(125,211,59,0.05)',
-            border: '1px solid rgba(125,211,59,0.18)',
-          }}
-        >
-          <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-500 mb-1">
-            Active Op
-          </p>
-          <p className="text-xs font-semibold truncate leading-tight" style={{ color: '#7dd33b' }}>
+        <div className="mx-4 mt-4 px-4 py-3 bg-panel border border-edge">
+          <p className="section-label mb-1">Active Op</p>
+          <p className="text-xs font-medium truncate leading-tight" style={{ color: colors.paper }}>
             {activeEngagement.name}
           </p>
           <span
-            className="inline-block mt-1.5 px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-widest font-mono"
-            style={{ background: 'rgba(125,211,59,0.12)', color: '#7dd33b' }}
+            className="inline-block mt-2 px-2 h-5 leading-5 text-[9px] font-mono font-semibold uppercase tracking-widest border border-signal"
+            style={{ color: colors.signal }}
           >
             {activeEngagement.phase}
           </span>
@@ -95,10 +67,8 @@ export const Sidebar: React.FC = () => {
       )}
 
       {/* ── Navigation ────────────────────────── */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5">
-        <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-600 px-2 mb-2 mt-1">
-          Navigation
-        </p>
+      <nav className="flex-1 overflow-y-auto px-4 py-4">
+        <p className="section-label px-2">Navigate</p>
 
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -108,105 +78,81 @@ export const Sidebar: React.FC = () => {
               to={item.path}
               end={item.path === '/'}
               className={({ isActive }) =>
-                `group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 relative ${
+                `flex items-center gap-3 px-3 h-8 text-[13px] font-medium border-l-2 transition-colors duration-100 ${
                   isActive
-                    ? 'text-slate-100'
-                    : 'text-slate-500 hover:text-slate-200'
+                    ? 'text-paper border-signal bg-raised'
+                    : 'text-mute border-transparent hover:text-paper hover:bg-raised'
                 }`
               }
-              style={({ isActive }) =>
-                isActive
-                  ? {
-                      background: 'rgba(125,211,59,0.09)',
-                      border: '1px solid rgba(125,211,59,0.22)',
-                      boxShadow: 'inset 2px 0 0 #7dd33b',
-                    }
-                  : { border: '1px solid transparent' }
-              }
             >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    className={`w-4 h-4 flex-shrink-0 transition-colors`}
-                    style={{ color: isActive ? '#7dd33b' : undefined }}
-                  />
-                  <span className="flex-1 text-[13px]">{item.label}</span>
-                  {isActive && (
-                    <ChevronRight className="w-3 h-3" style={{ color: 'rgba(125,211,59,0.6)' }} />
-                  )}
-                </>
-              )}
+              <Icon className="w-4 h-4 flex-shrink-0" />
+              <span className="flex-1">{item.label}</span>
             </NavLink>
           );
         })}
       </nav>
 
       {/* ── Footer Status ─────────────────────── */}
-      <div
-        className="px-4 py-3.5"
-        style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
-      >
-        <div className="flex items-center justify-between text-[11px] mb-1.5">
-          <span className="text-slate-500 font-mono">Database</span>
-          <span className="flex items-center gap-1.5">
+      <div className="px-6 py-5 border-t border-edge space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-mono">
+          <span className="text-mute">Database</span>
+          <span className="flex items-center gap-2">
             <span
-              className="w-1.5 h-1.5 rounded-full"
+              className="status-dot"
               style={{
                 background:
                   dbStatus === 'synced'
-                    ? '#7dd33b'
+                    ? sev.low
                     : dbStatus === 'loading'
-                    ? '#f0a65a'
-                    : '#f47070',
+                    ? sev.medium
+                    : sev.critical,
               }}
             />
             <span
               style={{
                 color:
                   dbStatus === 'synced'
-                    ? '#7dd33b'
+                    ? colors.paper
                     : dbStatus === 'loading'
-                    ? '#f0a65a'
-                    : '#64748b',
+                    ? colors.mute
+                    : colors.mute,
               }}
             >
-              {dbStatus === 'synced' ? 'Synced' : dbStatus === 'loading' ? 'Syncing...' : 'Offline'}
+              {dbStatus === 'synced' ? 'Synced' : dbStatus === 'loading' ? 'Syncing…' : 'Offline'}
             </span>
           </span>
         </div>
-        <div className="flex items-center justify-between text-[11px] mb-1.5">
-          <span className="text-slate-500 font-mono">API Server</span>
-          <span className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between text-[11px] font-mono">
+          <span className="text-mute">API Server</span>
+          <span className="flex items-center gap-2">
             <span
-              className="w-1.5 h-1.5 rounded-full"
+              className="status-dot"
               style={{
                 background:
                   backendOnline === null
-                    ? '#f0a65a'
+                    ? sev.medium
                     : backendOnline
-                    ? '#7dd33b'
-                    : '#f47070',
+                    ? sev.low
+                    : sev.critical,
               }}
             />
             <span
               style={{
                 color:
                   backendOnline === null
-                    ? '#f0a65a'
+                    ? colors.mute
                     : backendOnline
-                    ? '#7dd33b'
-                    : '#64748b',
+                    ? colors.paper
+                    : colors.mute,
               }}
             >
-              {backendOnline === null
-                ? 'Checking...'
-                : backendOnline
-                ? 'Online'
-                : 'Offline'}
+              {backendOnline === null ? 'Checking…' : backendOnline ? 'Online' : 'Offline'}
             </span>
           </span>
         </div>
-        <div className="text-[10px] text-slate-600 font-mono">localhost:3001 · SQLite</div>
+        <div className="text-[10px] text-faint font-mono pt-1 border-t border-edge">
+          :3001 · SQLite
+        </div>
       </div>
     </aside>
   );

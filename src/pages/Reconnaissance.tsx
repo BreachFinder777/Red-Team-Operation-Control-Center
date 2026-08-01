@@ -8,11 +8,7 @@ import { Modal } from '../components/Modal';
 import { useSessionState } from '../hooks/useSessionState';
 import { Radar, Plus, Play, Server, Shield } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
-
-const HTB = '#7dd33b';
-const BORDER = '#1f2937';
-const PANEL_BG = '#161d29';
-const DARK_BG = '#11161f';
+import { colors } from '../theme';
 
 export const Reconnaissance: React.FC = () => {
   const { activeEngagement, activeTargets, dispatch } = useApp();
@@ -160,15 +156,15 @@ export const Reconnaissance: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex items-center justify-between glass-panel p-5">
+    <div className="space-y-8">
+      {/* Structural page header — not a card */}
+      <div className="flex items-end justify-between gap-4 pb-6 border-b border-edge">
         <div>
-          <h1 className="text-xl font-bold font-mono text-slate-100 flex items-center gap-2">
-            <Radar className="w-5 h-5" style={{ color: HTB }} />
+          <h1 className="text-2xl font-semibold flex items-center gap-2" style={{ color: colors.paper }}>
+            <Radar className="w-5 h-5" style={{ color: colors.signal }} />
             Reconnaissance & Tool Workbench
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-sm text-mute mt-1">
             Execute real security tools (Nmap, Subfinder, SQLMap, Nikto, Hydra, DirBuster) against target hosts.
           </p>
         </div>
@@ -178,18 +174,18 @@ export const Reconnaissance: React.FC = () => {
       </div>
 
       {/* Target Selector & Tool Console Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Target & Tool Configuration */}
-        <div className="space-y-6">
-          {/* Target Host Selector Card */}
-          <div className="glass-panel p-5 space-y-3">
-            <h2 className="text-sm font-bold font-mono text-slate-200 flex items-center gap-2">
-              <Server className="w-4 h-4" style={{ color: HTB }} />
+        <div className="space-y-8">
+          {/* Target Host Selector */}
+          <div className="panel p-5 space-y-4">
+            <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: colors.paper }}>
+              <Server className="w-4 h-4" style={{ color: colors.signal }} />
               1. Select Target Host
             </h2>
 
             {activeTargets.length === 0 ? (
-              <p className="text-xs text-slate-500">No targets in scope. Add a target host to begin scanning.</p>
+              <p className="text-xs text-mute">No targets in scope. Add a target host to begin scanning.</p>
             ) : (
               <select
                 className="input-field"
@@ -205,21 +201,18 @@ export const Reconnaissance: React.FC = () => {
             )}
 
             {selectedTarget && (
-              <div
-                className="p-3 rounded-lg text-xs font-mono space-y-1"
-                style={{ background: DARK_BG, border: `1px solid ${BORDER}` }}
-              >
-                <div>IP: <span style={{ color: HTB }}>{selectedTarget.ip}</span></div>
-                <div>Hostname: <span className="text-slate-300">{selectedTarget.hostname || 'N/A'}</span></div>
-                <div>OS: <span className="text-slate-300">{selectedTarget.os}</span></div>
+              <div className="px-3 py-3 text-xs font-mono space-y-1 bg-ink border border-edge">
+                <div>IP: <span style={{ color: colors.signal }}>{selectedTarget.ip}</span></div>
+                <div>Hostname: <span style={{ color: colors.paper }}>{selectedTarget.hostname || 'N/A'}</span></div>
+                <div>OS: <span style={{ color: colors.paper }}>{selectedTarget.os}</span></div>
               </div>
             )}
           </div>
 
-          {/* Tool Plugin Selector Card */}
-          <div className="glass-panel p-5 space-y-4">
-            <h2 className="text-sm font-bold font-mono text-slate-200 flex items-center gap-2">
-              <Shield className="w-4 h-4" style={{ color: '#a78bfa' }} />
+          {/* Tool Plugin Selector */}
+          <div className="panel p-5 space-y-5">
+            <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: colors.paper }}>
+              <Shield className="w-4 h-4" style={{ color: colors.signal }} />
               2. Select Security Tool
             </h2>
 
@@ -236,17 +229,14 @@ export const Reconnaissance: React.FC = () => {
             </select>
 
             {selectedTool && (
-              <div className="space-y-4">
-                <p className="text-xs text-slate-400">{selectedTool.description}</p>
+              <div className="space-y-5">
+                <p className="text-xs text-mute">{selectedTool.description}</p>
 
                 {/* Dynamic Parameter Form Inputs */}
-                <div
-                  className="space-y-3 pt-2"
-                  style={{ borderTop: `1px solid ${BORDER}` }}
-                >
+                <div className="space-y-4 pt-4 border-t border-edge">
                   {selectedTool.parameters.map((param) => (
                     <div key={param.name}>
-                      <label className="block text-xs font-medium text-slate-300 mb-1">{param.label}</label>
+                      <label className="block text-xs font-medium text-mute mb-1">{param.label}</label>
                       {param.type === 'select' ? (
                         <select
                           className="input-field"
@@ -275,10 +265,10 @@ export const Reconnaissance: React.FC = () => {
                 <button
                   onClick={handleRunTool}
                   disabled={isExecuting}
-                  className="btn btn-primary w-full justify-center py-2.5"
+                  className="btn btn-primary w-full"
                 >
                   <Play className="w-4 h-4" />
-                  {isExecuting ? 'Running Command...' : `Execute ${selectedTool.name}`}
+                  {isExecuting ? 'Running Command…' : `Execute ${selectedTool.name}`}
                 </button>
               </div>
             )}
@@ -286,7 +276,7 @@ export const Reconnaissance: React.FC = () => {
         </div>
 
         {/* Right Column: Execution Output Console */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2">
           <Terminal
             title={selectedTool ? `${selectedTool.name} Real Output` : 'Tool Console'}
             command={
@@ -304,7 +294,7 @@ export const Reconnaissance: React.FC = () => {
       <Modal isOpen={isTargetModalOpen} onClose={() => setIsTargetModalOpen(false)} title="Add Scoped Target Host">
         <form onSubmit={handleAddTarget} className="space-y-4 text-xs">
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Target IP Address *</label>
+            <label className="block text-paper font-medium mb-1">Target IP Address *</label>
             <input
               type="text"
               required
@@ -316,7 +306,7 @@ export const Reconnaissance: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Domain / Hostname</label>
+            <label className="block text-paper font-medium mb-1">Domain / Hostname</label>
             <input
               type="text"
               className="input-field font-mono"
@@ -327,7 +317,7 @@ export const Reconnaissance: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Operating System</label>
+            <label className="block text-paper font-medium mb-1">Operating System</label>
             <input
               type="text"
               className="input-field"
@@ -338,16 +328,16 @@ export const Reconnaissance: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-slate-300 font-medium mb-1">Notes / Target Description</label>
+            <label className="block text-paper font-medium mb-1">Notes / Target Description</label>
             <textarea
-              className="input-field h-20"
+              className="input-field"
               placeholder="Function of target host, perimeter location, notes"
               value={targetForm.notes}
               onChange={(e) => setTargetForm({ ...targetForm, notes: e.target.value })}
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4" style={{ borderTop: `1px solid ${BORDER}` }}>
+          <div className="flex justify-end gap-3 pt-4 border-t border-edge">
             <button type="button" onClick={() => setIsTargetModalOpen(false)} className="btn btn-outline">
               Cancel
             </button>
