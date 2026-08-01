@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../store/AppContext';
-import { Target, RedTeamTool, ToolResult } from '../types/index';
+import { Target, RedTeamTool, ToolResult, ToolCategory } from '../types/index';
 import { ToolRegistry } from '../tools/ToolRegistry.ts';
 import '../tools/builtin'; // auto-registers tools
 import { Terminal } from '../components/Terminal';
@@ -9,6 +9,17 @@ import { useSessionState } from '../hooks/useSessionState';
 import { Radar, Plus, Play, Server, Shield } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { colors } from '../theme';
+
+const CATEGORY_LABELS: { category: ToolCategory; label: string }[] = [
+  { category: 'recon', label: 'Reconnaissance' },
+  { category: 'vuln-scan', label: 'Vulnerability Scanning' },
+  { category: 'web', label: 'Web Application' },
+  { category: 'brute-force', label: 'Brute Force' },
+  { category: 'exploit', label: 'Exploitation' },
+  { category: 'post-exploit', label: 'Post-Exploitation' },
+  { category: 'social-eng', label: 'Social Engineering' },
+  { category: 'custom', label: 'Custom Tools' },
+];
 
 export const Reconnaissance: React.FC = () => {
   const { activeEngagement, activeTargets, activeToolResults, dispatch } = useApp();
@@ -232,11 +243,19 @@ export const Reconnaissance: React.FC = () => {
               value={selectedToolId}
               onChange={(e) => setSelectedToolId(e.target.value)}
             >
-              {tools.map((tool) => (
-                <option key={tool.id} value={tool.id}>
-                  {tool.name} ({tool.category.toUpperCase()})
-                </option>
-              ))}
+              {CATEGORY_LABELS.map(({ category, label }) => {
+                const categoryTools = tools.filter((t) => t.category === category);
+                if (categoryTools.length === 0) return null;
+                return (
+                  <optgroup key={category} label={`${label} (${categoryTools.length})`}>
+                    {categoryTools.map((tool) => (
+                      <option key={tool.id} value={tool.id}>
+                        {tool.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
             </select>
 
             {selectedTool && (
