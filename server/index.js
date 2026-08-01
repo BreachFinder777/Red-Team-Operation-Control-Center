@@ -5,7 +5,6 @@
 
 import express from 'express';
 import cors from 'cors';
-import { execSync } from 'child_process';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +35,7 @@ import { metasploitRouter } from './routes/metasploit.js';
 import { crackmapexecRouter } from './routes/crackmapexec.js';
 import { impacketRouter } from './routes/impacket.js';
 import { bloodhoundRouter } from './routes/bloodhound.js';
+import { which, dockerImageAvailable } from './toolRunner.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -62,6 +62,14 @@ function checkTool(name) {
   }
 }
 
+// Some tools ship as Docker images rather than native binaries.
+// Report them as available when either the binary OR the image is present.
+function checkDockerTool(name, image) {
+  return checkTool(name) || dockerImageAvailable(image);
+}
+
+const RUSTSCAN_IMAGE = 'rustscan/rustscan:2.1.1';
+
 app.get('/api/health', (_req, res) => {
   const tools = {
     nmap: checkTool('nmap'),
@@ -76,7 +84,7 @@ app.get('/api/health', (_req, res) => {
     nslookup: checkTool('nslookup'),
     whatweb: checkTool('whatweb'),
     masscan: checkTool('masscan'),
-    rustscan: checkTool('rustscan'),
+    rustscan: checkDockerTool('rustscan', RUSTSCAN_IMAGE),
     theharvester: checkTool('theHarvester'),
     fierce: checkTool('fierce'),
     wpscan: checkTool('wpscan'),
@@ -155,9 +163,11 @@ app.listen(PORT, () => {
   console.log(`  Checking installed tools...`);
 
   const tools = ['nmap', 'sqlmap', 'nikto', 'subfinder', 'hydra', 'gobuster', 'whois', 'masscan', 'rustscan', 'theHarvester', 'fierce', 'wpscan', 'sslscan', 'sslyze', 'ffuf', 'hashcat', 'john', 'msfconsole', 'crackmapexec', 'sharphound'];
+  const dockerTools = { rustscan: RUSTSCAN_IMAGE };
   tools.forEach((tool) => {
-    const available = checkTool(tool);
-    console.log(`    ${available ? '✅' : '❌'} ${tool.padEnd(12)} ${available ? 'found' : 'not found — install to enable'}`);
+    const available = dockerTools[tool] ? checkDockerTool(tool, dockerTools[tool]) : checkTool(tool);
+    const viaDocker = dockerTools[tool] && !checkTool(tool) && dockerImageAvailable(dockerTools[tool]);
+    console.log(`    ${available ? '✅' : '❌'} ${tool.padEnd(12)} ${available ? (viaDocker ? 'found (Docker image)' : 'found') : 'not found — install to enable'}`);
   });
   console.log('');
 });

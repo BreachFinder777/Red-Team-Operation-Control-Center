@@ -1,35 +1,25 @@
 // ============================================================
 // RustScan — fast modern port scanner with Nmap integration
 // Executes: rustscan -a <target> --range <ports> --ulimit 5000
+// Falls back to the rustscan/rustscan Docker image when the
+// native binary is not installed on PATH.
 // ============================================================
 
 import { Router } from 'express';
-import { spawn } from 'child_process';
+import { resolveTool, runTool } from '../toolRunner.js';
+
+const RUSTSCAN_IMAGE = 'rustscan/rustscan:2.1.1';
 
 export const rustscanRouter = Router();
 
 function runRustscan(args) {
-  return new Promise((resolve, reject) => {
-    let stdout = '';
-    let stderr = '';
-
-    const proc = spawn('rustscan', args, { timeout: 300000 });
-
-    proc.stdout.on('data', (data) => { stdout += data.toString(); });
-    proc.stderr.on('data', (data) => { stderr += data.toString(); });
-
-    proc.on('close', (code) => {
-      if (code === 0 || stdout.trim().length > 0) {
-        resolve({ stdout, stderr, code });
-      } else {
-        reject(new Error(stderr || `rustscan exited with code ${code}`));
-      }
-    });
-
-    proc.on('error', (err) => {
-      reject(new Error(`Failed to run rustscan: ${err.message}. Is rustscan installed?`));
-    });
-  });
+  const resolved = resolveTool({ binary: 'rustscan', image: RUSTSCAN_IMAGE, noTty: true });
+  if (!resolved) {
+    return Promise.reject(
+      new Error('rustscan binary not found and rustscan/rustscan Docker image is unavailable. Install one of them to enable.')
+    );
+  }
+  return runTool(resolved, args, { timeout: 300000 });
 }
 
 rustscanRouter.post('/', async (req, res) => {
@@ -86,7 +76,7 @@ rustscanRouter.post('/', async (req, res) => {
       target,
       command: `rustscan ${args.join(' ')}`,
       status: 'error',
-      hint: 'Make sure rustscan is installed. Install: cargo install rustscan or https://github.com/RustScan/RustScan',
+      hint: 'Make sure rustscan is installed. Install: cargo install rustscan, or run via Docker: docker run --rm rustscan/rustscan:2.1.1',
     });
   }
 });

@@ -8,5 +8,6 @@ import './WhoisTool';
 import './DnsLookupTool';
 import './HeaderAnalyzerTool';
 import './TechDetectTool';
+import './RustScanTool';
 
 export * from '../ToolRegistry.ts';
