@@ -5,6 +5,7 @@
 
 import express from 'express';
 import cors from 'cors';
+import { execSync } from 'child_process';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +36,7 @@ import { metasploitRouter } from './routes/metasploit.js';
 import { crackmapexecRouter } from './routes/crackmapexec.js';
 import { impacketRouter } from './routes/impacket.js';
 import { bloodhoundRouter } from './routes/bloodhound.js';
-import { which, dockerImageAvailable } from './toolRunner.js';
+import { dockerImageAvailable } from './toolRunner.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
