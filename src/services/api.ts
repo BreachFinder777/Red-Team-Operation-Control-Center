@@ -96,3 +96,21 @@ export async function getDbInfo(): Promise<any | null> {
     return null;
   }
 }
+
+// Upload a wordlist file to the backend host, returning the absolute path
+// the server can use with tools like gobuster, ffuf, hashcat and john.
+export async function uploadWordlist(file: File): Promise<string | null> {
+  try {
+    const text = await file.text();
+    const base64 = btoa(unescape(encodeURIComponent(text)));
+    const res = await fetch(`${API_BASE_URL}/tools/wordlist`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: file.name, data: base64 }),
+    });
+    const data = await res.json();
+    return res.ok && data.ok ? data.path : null;
+  } catch {
+    return null;
+  }
+}

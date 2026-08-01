@@ -34,6 +34,14 @@ const DirBusterTool: RedTeamTool = {
       placeholder: 'php,txt,bak',
     },
     {
+      name: 'wordlist',
+      label: 'Wordlist Path',
+      type: 'text',
+      required: false,
+      defaultValue: '',
+      placeholder: '/usr/share/wordlists/dirb/common.txt',
+    },
+    {
       name: 'extraArgs',
       label: 'Extra Gobuster Flags',
       type: 'text',
@@ -49,6 +57,7 @@ const DirBusterTool: RedTeamTool = {
       const data = await executeBackendTool('dirbuster', {
         target: url,
         extensions: params.extensions,
+        wordlist: params.wordlist,
         extraArgs: params.extraArgs,
       });
 

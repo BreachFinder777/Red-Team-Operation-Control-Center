@@ -36,6 +36,7 @@ import { metasploitRouter } from './routes/metasploit.js';
 import { crackmapexecRouter } from './routes/crackmapexec.js';
 import { impacketRouter } from './routes/impacket.js';
 import { bloodhoundRouter } from './routes/bloodhound.js';
+import { wordlistRouter } from './routes/wordlist.js';
 import { dockerImageAvailable } from './toolRunner.js';
 
 const app = express();
@@ -142,6 +143,7 @@ app.use('/api/tools/metasploit', metasploitRouter);
 app.use('/api/tools/crackmapexec', crackmapexecRouter);
 app.use('/api/tools/impacket', impacketRouter);
 app.use('/api/tools/bloodhound', bloodhoundRouter);
+app.use('/api/tools/wordlist', wordlistRouter);
 
 // ── Serve built frontend (production) ──
 if (existsSync(path.join(DIST_DIR, 'index.html'))) {

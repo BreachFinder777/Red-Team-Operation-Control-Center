@@ -6,9 +6,10 @@ import '../tools/builtin'; // auto-registers tools
 import { Terminal } from '../components/Terminal';
 import { Modal } from '../components/Modal';
 import { useSessionState } from '../hooks/useSessionState';
-import { Plus, Play, Server, Shield } from 'lucide-react';
+import { Plus, Play, Server, Shield, Upload } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { colors } from '../theme';
+import { uploadWordlist } from '../services/api';
 
 interface ToolWorkbenchProps {
   category: ToolCategory;
@@ -26,6 +27,14 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({ category, title, s
   const [toolParams, setToolParams] = useSessionState<Record<string, any>>(`workbench.${category}.toolParams`, {});
   const [isExecuting, setIsExecuting] = useState(false);
   const [currentResult, setCurrentResult] = useSessionState<ToolResult | null>(`workbench.${category}.currentResult`, null);
+
+  const handleWordlistUpload = async (paramName: string, file: File | null | undefined) => {
+    if (!file) return;
+    const path = await uploadWordlist(file);
+    if (path) {
+      setToolParams((prev: Record<string, any>) => ({ ...prev, [paramName]: path }));
+    }
+  };
 
   // Fall back to the most recent tool result persisted for the active engagement
   // (store → localStorage → SQLite) so output survives page navigation and refresh.
@@ -269,6 +278,29 @@ export const ToolWorkbench: React.FC<ToolWorkbenchProps> = ({ category, title, s
                             </option>
                           ))}
                         </select>
+                      ) : param.name.toLowerCase().includes('wordlist') ? (
+                        <div className="space-y-2">
+                          <input
+                            type="text"
+                            className="input-field"
+                            placeholder={param.placeholder}
+                            value={toolParams[param.name] ?? param.defaultValue}
+                            onChange={(e) => setToolParams({ ...toolParams, [param.name]: e.target.value })}
+                          />
+                          <label className="flex items-center justify-center gap-2 px-3 h-8 text-[11px] font-medium border border-edge text-mute hover:text-paper hover:bg-raised cursor-pointer">
+                            <Upload className="w-3.5 h-3.5" style={{ color: colors.signal }} />
+                            Upload Wordlist
+                            <input
+                              type="file"
+                              className="hidden"
+                              accept=".txt,.lst,.dic,.wordlist,text/plain"
+                              onChange={(e) => {
+                                handleWordlistUpload(param.name, e.target.files?.[0]);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
                       ) : (
                         <input
                           type={param.type === 'number' ? 'number' : 'text'}
