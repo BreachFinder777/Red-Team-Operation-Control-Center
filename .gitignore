@@ -24,3 +24,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local tool config (contains API keys)
+opencode.jsonc
+
+# Scan artifacts (may reference real third-party targets)
+output.txt
+parameters.txt
