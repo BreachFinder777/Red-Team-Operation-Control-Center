@@ -59,7 +59,7 @@ failing silently.
                                                     data/redteam.db
 ```
 
-- **Frontend** — 22 pages (Dashboard, Engagements, Reconnaissance, Vulnerability Scanning,
+- **Frontend** — 22 screens (Dashboard, Engagements, Reconnaissance, Vulnerability Scanning,
   Web Application, Exploitation, Post-Exploitation, Attack Paths, MITRE ATT&CK, Findings, Reports,
   Simulation, Brute Force, Tool Manager) plus components like `CVSSCalculator`, `PhaseTracker`,
   `SeverityCharts`, `Terminal` and `ToolWorkbench`.
